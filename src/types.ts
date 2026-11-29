@@ -136,6 +136,8 @@ export interface WeddingConfig {
     shareButton: boolean;
     calendarButtons: boolean;
     backToTop: boolean;
+    /** false = trang chung `/` để trống, chỉ link riêng /invite/<token> mới hiện thiệp */
+    generalPage: boolean;
   };
   rsvp: {
     allowUpdate: boolean;

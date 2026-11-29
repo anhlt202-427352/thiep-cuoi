@@ -228,6 +228,7 @@ export const wedding: WeddingConfig = {
     shareButton: true,
     calendarButtons: true,
     backToTop: true,
+    generalPage: false, // false = ai mở địa chỉ gốc (không có link riêng) chỉ thấy trang trống; true = hiện thiệp chung
   },
 
   // ───────────────────────── Quy tắc RSVP & lời chúc ─────────────────────────

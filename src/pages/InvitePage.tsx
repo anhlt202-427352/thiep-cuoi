@@ -54,7 +54,7 @@ export function InvitePage() {
         <>
           <h1 className="text-3xl text-ink md:text-4xl">{t.invalidInviteTitle}</h1>
           <p className="mt-4 max-w-md text-ink-soft">{t.invalidInviteText}</p>
-          <Link to="/" className="btn btn-primary mt-8">{t.backHome}</Link>
+          {wedding.featureFlags.generalPage && <Link to="/" className="btn btn-primary mt-8">{t.backHome}</Link>}
         </>
       )}
       {state.kind === 'error' && (

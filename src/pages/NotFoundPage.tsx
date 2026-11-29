@@ -17,7 +17,7 @@ export function NotFoundPage() {
       <Divider className="my-6" />
       <h1 className="text-3xl md:text-4xl">{t.notFoundTitle}</h1>
       <p className="mt-4 text-ink-soft">{t.notFoundText}</p>
-      <Link to="/" className="btn btn-primary mt-8">{t.backHome}</Link>
+      {wedding.featureFlags.generalPage && <Link to="/" className="btn btn-primary mt-8">{t.backHome}</Link>}
     </main>
   );
 }

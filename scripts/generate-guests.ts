@@ -17,12 +17,13 @@ import { resolveMaxAttendees } from '../src/lib/message.ts';
 import { generateToken } from '../src/lib/token.ts';
 
 const args = process.argv.slice(2);
-const input = args.find((a) => !a.startsWith('--'));
 const baseUrlIdx = args.indexOf('--base-url');
-const baseUrl = (baseUrlIdx >= 0 ? args[baseUrlIdx + 1] : process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
+const input = args.find((a, i) => !a.startsWith('--') && (baseUrlIdx < 0 || i !== baseUrlIdx + 1));
+const baseUrl = ((baseUrlIdx >= 0 ? args[baseUrlIdx + 1] : process.env.VITE_SITE_URL) ?? '').replace(/\/$/, '');
 
 if (!input || !baseUrl) {
   console.error('Cách dùng: npm run guests:import -- <file.csv> --base-url https://ten-cua-ban.vercel.app');
+  console.error('(Thiếu địa chỉ web sau --base-url: hãy dán địa chỉ Vercel của bạn, có https://)');
   process.exit(1);
 }
 
