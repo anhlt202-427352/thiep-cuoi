@@ -1,0 +1,9 @@
+﻿guest_id,display_name,salutation,guest_group,invited_event_ids,max_attendees,custom_message,hero_message,display_suffix,pronoun
+kh-001,Anh Quang,Trân trọng kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp anh và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,anh
+kh-002,Chị Thea Trâm,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-003,Chị Bella Loan,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-004,Chị Julie Lan,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-005,Chị Aimee My,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-006,Chị Amber Hằng,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-007,Chị Hana Hoa,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,cùng gia đình,chị
+kh-008,Bạn Wendy,Kính mời,groom,welcome-guests|ceremony,99,Hẹn gặp chị và gia đình ở ngày vui của Trang nhé!,{salutation} {name} đến chung vui cùng Trang và Tuấn Anh nhé!,và người thương,bạn

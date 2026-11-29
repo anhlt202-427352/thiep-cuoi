@@ -1,0 +1,224 @@
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-400-italic.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/vietnamese-400.css';
+@import '@fontsource/cormorant-garamond/vietnamese-400-italic.css';
+@import '@fontsource/cormorant-garamond/vietnamese-500.css';
+@import '@fontsource/cormorant-garamond/vietnamese-600.css';
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/latin-500.css';
+@import '@fontsource/be-vietnam-pro/latin-600.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-600.css';
+@import 'tailwindcss';
+
+/* Giá trị mặc định — được ghi đè bởi src/config/theme.ts khi trang chạy */
+@theme {
+  --color-ivory: #fcf2ee;
+  --color-cream: #f6e6e0;
+  --color-ink: #3a1f24;
+  --color-ink-soft: #6d5a5c;
+  --color-champagne: #b48a52;
+  --color-champagne-dark: #86612f;
+  --color-champagne-light: #ecd9b8;
+  --color-wine: #6e0e27;
+  --color-blush: #f2d5d0;
+  --color-sage: #8a9680;
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem;
+  }
+  body {
+    margin: 0;
+    background-color: var(--color-ivory);
+    /* vân giấy rất nhẹ */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .2 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, .font-serif {
+    font-variant-numeric: lining-nums;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: 0.005em;
+  }
+  img { max-width: 100%; height: auto; }
+  :focus-visible {
+    outline: 2px solid var(--color-wine);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection { background: var(--color-champagne-light); }
+}
+
+@layer components {
+  .section { padding: 5rem 1.25rem; }
+  @media (min-width: 768px) { .section { padding: 7rem 2rem; } }
+  .section-inner { margin-inline: auto; width: 100%; max-width: 68rem; }
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-champagne-dark);
+    font-weight: 500;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.9rem; padding: 0.55rem 1.4rem;
+    border-radius: 999px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.02em;
+    border: 1px solid transparent; cursor: pointer;
+    transition: background-color .25s, color .25s, border-color .25s, transform .25s, box-shadow .25s;
+    text-decoration: none; text-align: center;
+  }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-primary { background: var(--color-wine); color: #fff; box-shadow: 0 6px 18px -8px rgb(110 14 39 / .6); }
+  .btn-primary:hover:not(:disabled) { background: #62222d; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--color-ink); border-color: var(--color-champagne); }
+  .btn-ghost:hover:not(:disabled) { background: var(--color-champagne-light); }
+  .btn-light { background: transparent; color: var(--color-ivory); border-color: rgb(230 214 180 / .6); }
+  .btn-light:hover { background: rgb(255 255 255 / .1); }
+  .card {
+    background: rgb(255 255 255 / .7);
+    border: 1px solid rgb(185 154 98 / .35);
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 40px -28px rgb(58 31 36 / .35);
+  }
+  .field {
+    width: 100%; min-height: 2.9rem; padding: 0.65rem 0.9rem;
+    border: 1px solid rgb(185 154 98 / .6); border-radius: 0.75rem;
+    background: #fffdf9; color: var(--color-ink); font: inherit; font-size: 1rem;
+  }
+  .field::placeholder { color: #9a8c82; }
+  .field:focus { outline: 2px solid var(--color-wine); outline-offset: 1px; }
+}
+
+/* ───────── Hiệu ứng nhẹ ───────── */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s ease; transition-delay: var(--reveal-delay, 0ms); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes arch-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+.hero-anim { opacity: 0; animation: fade-up .9s ease forwards; animation-delay: var(--d, 0ms); }
+.hero-arch { opacity: 0; animation: arch-in 1.1s ease forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal, .hero-anim, .hero-arch { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
+}
+
+/* ───────── Cánh hồng rơi ───────── */
+.petals { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.petal {
+  position: absolute; top: 0; left: var(--x); width: var(--s); height: calc(var(--s) * 1.25); opacity: .9;
+  animation: petal-fall var(--fall) linear infinite; animation-delay: var(--delay); will-change: transform;
+}
+.petal-sway { display: block; width: 100%; height: 100%; animation: petal-sway var(--swaysecs) ease-in-out infinite alternate; animation-delay: var(--delay); }
+.petal-spin { animation: petal-spin var(--spin) ease-in-out infinite alternate; animation-delay: var(--delay); filter: drop-shadow(0 2px 2px rgb(110 14 39 / .25)); }
+@keyframes petal-fall { from { transform: translateY(-12vh); } to { transform: translateY(112vh); } }
+@keyframes petal-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+@keyframes petal-spin { from { transform: rotate(-35deg) rotateX(10deg) rotateY(0deg); } to { transform: rotate(40deg) rotateX(70deg) rotateY(120deg); } }
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } }
+
+/* ───────── Phong bì mở đầu (nằm ngay đầu trang, cuộn tiếp xuống thiệp) ───────── */
+/* Trong lúc phong bì chưa mở xong: ảnh bìa thật ẩn, hiệu ứng vào trang của ảnh bìa tạm dừng (chạy khi ảnh bắt đầu bay về) */
+html[data-envelope='closed'] .hero-anim,
+html[data-envelope='closed'] .hero-arch { animation-play-state: paused; }
+html[data-envelope] #hero-photo-main,
+html[data-envelope] #hero-photo-secondary { visibility: hidden; }
+
+.env-intro {
+  --ws: min(86vw, 23rem, max(13rem, calc((100svh - 23.5rem) * .85)));  /* màn hình thấp → phong bì nhỏ lại để vẫn thấy chữ "Xem lời mời" */
+  --card: #fffaf2;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: calc(100svh - 4.5rem); padding: .5rem 1.25rem 1.25rem; overflow: hidden;
+}
+.env-title-slot { display: flex; align-items: center; justify-content: center; height: calc(var(--ws) * .42); }
+.env-title { font-family: var(--font-serif); font-style: italic; font-size: clamp(2.6rem, 11vw, 3.6rem); line-height: 1.05; text-align: center; color: var(--color-wine); transition: opacity .5s ease, transform .5s ease; }
+
+.env-stage { position: relative; width: var(--ws); aspect-ratio: 3 / 2; perspective: 1100px; z-index: 2; }
+.env-back { position: absolute; inset: 0; z-index: 0; border-radius: .5rem; background: color-mix(in srgb, var(--color-wine) 84%, black); box-shadow: 0 30px 46px -26px rgb(59 31 27 / .6); }
+/* Lớp cắt: ảnh chỉ được nhô lên phía trên phong bì, phần ở dưới đáy phong bì bị cắt nên ảnh trông như được rút ra từ bên trong */
+.env-photo-layer { position: absolute; inset: 0; z-index: 2; clip-path: inset(-100vh 0 0 0); pointer-events: none; }
+.env-photo {
+  position: absolute; aspect-ratio: 4 / 5; border: 5px solid var(--color-ivory); border-radius: .35rem; box-shadow: 0 18px 34px -16px rgb(59 31 27 / .55);
+  overflow: hidden; background: var(--color-blush); transition: transform 1.25s cubic-bezier(.22, .8, .24, 1) .5s;
+}
+.env-photo-main { left: 7%; width: 64%; bottom: 20%; transform: translateY(78%) rotate(-4deg); z-index: 1; }
+.env-photo-second { left: 40%; width: 52%; bottom: 9%; transform: translateY(90%) rotate(5deg); z-index: 2; transition-delay: .65s; }
+.env-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.env-front {
+  position: absolute; inset: 0; z-index: 3; border-radius: .5rem; clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-wine) 88%, white), var(--color-wine));
+}
+.env-flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 56%; z-index: 4; transform-origin: top center; clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: color-mix(in srgb, var(--color-wine) 92%, white); transition: transform .8s ease, z-index 0s .38s;
+}
+.env-seal {
+  position: absolute; left: 50%; top: 56%; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: .25rem;
+  transform: translate(-50%, -42%); background: none; border: 0; padding: .35rem .6rem; cursor: pointer; color: var(--color-ivory);
+  transition: opacity .35s ease;
+}
+.env-seal:disabled { cursor: default; }
+.env-seal .env-heart { width: 3rem; height: 3rem; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .35)); animation: env-pulse 1.7s ease-in-out infinite; }
+.env-seal .env-label { font-size: .62rem; letter-spacing: .28em; text-transform: uppercase; opacity: .92; }
+@keyframes env-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+
+/* Trạng thái đã mở (phong bì giữ nguyên, chỉ mở nắp; trang trượt xuống phần thông tin chính) */
+.env-intro:not([data-phase='closed']) .env-title { opacity: 0; transform: translateY(-10px); }
+.env-intro:not([data-phase='closed']) .env-seal { opacity: 0; pointer-events: none; }
+.env-intro:not([data-phase='closed']) .env-flap { transform: rotateX(180deg); z-index: 1; }
+.env-intro:not([data-phase='closed']) .env-photo-main { transform: rotate(-4deg); }
+.env-intro:not([data-phase='closed']) .env-photo-second { transform: rotate(5deg); }
+/* Ảnh thật nhường chỗ cho các ảnh đang bay; sau khi bay xong phong bì để trống */
+.env-intro[data-phase='leaving'] .env-photo-layer,
+.env-intro[data-phase='done'] .env-photo-layer { visibility: hidden; }
+
+/* Ảnh bay về ảnh bìa (gắn vào <body> để không bị cắt bởi phong bì) */
+.env-fly {
+  position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; overflow: hidden; box-sizing: border-box;
+  border: 5px solid var(--color-ivory); border-radius: 5.6px; background: var(--color-blush); will-change: transform, width, height;
+  box-shadow: 0 26px 50px -24px rgb(58 31 36 / .6);
+}
+.env-fly img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+@media (prefers-reduced-motion: reduce) {
+  .env-intro * { transition: none !important; animation: none !important; }
+}
+
+/* ───────── Màn hình chờ & hiệu ứng vào trang ───────── */
+.boot-cover { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: var(--color-ivory); transition: opacity .8s ease; }
+.boot-cover[data-hidden='true'] { opacity: 0; pointer-events: none; }
+.boot-mark { font-family: var(--font-serif); font-size: 2.6rem; color: var(--color-wine); margin: 0; }
+.boot-heart { animation: env-pulse 1.4s ease-in-out infinite; }
+
+/* Cảnh phong bì hiện lần lượt: tiêu đề → phong bì nổi lên → trái tim "Mở thiệp" */
+.env-intro[data-ready='false'] .env-title,
+.env-intro[data-ready='false'] .env-stage { opacity: 0; }
+.env-intro[data-ready='true'][data-phase='closed'] .env-title { animation: env-in .9s ease .15s backwards; }
+.env-intro[data-ready='true'][data-phase='closed'] .env-stage { animation: env-rise 1.1s cubic-bezier(.22, .8, .24, 1) .3s backwards; }
+.env-intro[data-ready='true'][data-phase='closed'] .env-seal { animation: env-in .7s ease 1.1s backwards; }
+@keyframes env-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes env-rise { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .boot-cover { transition: none; } .boot-heart { animation: none; } }
+
+/* ───────── Lịch tháng: trái tim hiện lên (đập nhẹ) ngày cưới ───────── */
+.cal-heart { transform: scale(0); }
+.reveal.is-visible .cal-heart { animation: cal-pop .7s cubic-bezier(.3, 1.6, .5, 1) calc(.7s + var(--i, 0) * .35s) forwards, cal-beat 2.4s ease-in-out calc(1.6s + var(--i, 0) * .35s) infinite; }
+@keyframes cal-pop { from { transform: scale(0) rotate(-20deg); } to { transform: scale(1) rotate(0); } }
+@keyframes cal-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .cal-heart { transform: none; animation: none !important; } }
