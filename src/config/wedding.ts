@@ -86,7 +86,7 @@ export const wedding: WeddingConfig = {
     {
       id: 'welcome-guests',
       title: 'Đón khách',
-      description: 'Quý khách vào chỗ, dùng trà nước và chụp ảnh cùng gia đình.',
+      description: 'Quý khách vào chỗ, dùng trà nước, thưởng thức âm nhạc chào mừng và chụp ảnh cùng gia đình.',
       date: '2026-12-20',
       time: '10:00',
       venueId: 'groom-hhb',
@@ -283,7 +283,7 @@ export const wedding: WeddingConfig = {
       // Cách xưng hô thay cho {pronoun} trong các câu mời; mỗi khách có thể riêng (cột pronoun trong danh sách khách)
       defaultPronoun: 'bạn',
       generalGuestName: 'Quý khách',
-      defaultMessage: 'Sự hiện diện của {pronoun} là niềm vui và niềm vinh hạnh của gia đình chúng mình.',
+      defaultMessage: 'Sự hiện diện của {pronoun} là niềm vui và niềm vinh hạnh của gia đình chúng tôi.',
       groupMessages: {
         groom: 'Rất mong {pronoun} đến chung vui cùng gia đình nhà trai trong ngày trọng đại này.',
         bride: 'Rất mong {pronoun} đến chung vui cùng gia đình nhà gái trong ngày trọng đại này.',
@@ -292,7 +292,7 @@ export const wedding: WeddingConfig = {
     },
     family: {
       title: 'Hai gia đình',
-      subtitle: 'Với niềm hạnh phúc và lòng biết ơn, hai gia đình chúng con xin báo tin vui',
+      subtitle: 'Với niềm hạnh phúc và lòng biết ơn, hai gia đình xin báo tin vui',
       groomSide: 'Nhà trai',
       brideSide: 'Nhà gái',
       groomRole: 'Chú rể',
@@ -312,7 +312,7 @@ export const wedding: WeddingConfig = {
       weekdays: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
       untilEvent: 'Đang đếm tới: {event} · {time}, {date}',
       done: 'Ngày vui đã diễn ra',
-      doneSub: 'Cảm ơn bạn đã đồng hành và gửi những lời chúc tốt đẹp đến chúng mình.',
+      doneSub: 'Cảm ơn quý khách đã đồng hành và gửi những lời chúc tốt đẹp đến gia đình.',
       days: 'Ngày',
       hours: 'Giờ',
       minutes: 'Phút',
@@ -320,7 +320,7 @@ export const wedding: WeddingConfig = {
     },
     timeline: {
       title: 'Lịch trình ngày cưới',
-      subtitle: 'Những thời điểm bạn nên biết',
+      subtitle: 'Những mốc thời gian đáng chú ý',
       draftBadge: 'Dự kiến — chưa xác nhận',
       pendingNote: 'Một số nghi lễ khác đang được hoàn tất. Lịch chi tiết sẽ được gửi riêng đến những vị khách được mời.',
       generalNote: 'Mỗi thiệp mời ghi rõ lịch dành riêng cho từng khách. Vui lòng mở link mời cá nhân mà gia đình đã gửi để xem đúng lịch của bạn.',
@@ -329,7 +329,7 @@ export const wedding: WeddingConfig = {
     hosts: { groom: 'Nhà trai', bride: 'Nhà gái', both: 'Hai gia đình' },
     venue: {
       title: 'Địa điểm tổ chức',
-      subtitle: 'Hân hạnh được đón tiếp bạn tại',
+      subtitle: 'Hân hạnh được đón tiếp quý khách tại',
       directions: 'Chỉ đường',
       showMap: 'Xem bản đồ',
       hideMap: 'Ẩn bản đồ',
@@ -370,9 +370,9 @@ export const wedding: WeddingConfig = {
     guestbook: {
       title: 'Sổ lưu bút',
       subtitle: 'Gửi đôi lời chúc đến cô dâu chú rể',
-      name: 'Tên của bạn',
+      name: 'Tên của quý khách',
       message: 'Lời chúc',
-      messagePlaceholder: 'Viết lời chúc của bạn ở đây…',
+      messagePlaceholder: 'Viết lời chúc của quý khách ở đây…',
       submit: 'Gửi lời chúc',
       sending: 'Đang gửi…',
       success: 'Cảm ơn bạn đã gửi lời chúc!',
@@ -383,15 +383,15 @@ export const wedding: WeddingConfig = {
       pendingNote: 'Lời chúc sẽ hiển thị sau khi chủ thiệp duyệt.',
     },
     footer: {
-      thanks: 'Cảm ơn bạn đã dành thời gian và tình cảm cho chúng mình.',
-      signature: 'Hẹn gặp bạn trong ngày vui!',
+      thanks: 'Cảm ơn quý khách đã dành thời gian và tình cảm cho gia đình.',
+      signature: 'Hẹn gặp quý khách trong ngày vui!',
     },
     share: { share: 'Chia sẻ', copied: 'Đã sao chép link', text: 'Thiệp cưới của {names}' },
     calendar: { google: 'Thêm vào Google Calendar', ics: 'Tải file lịch (.ics)', title: 'Đám cưới {names}' },
     music: { on: 'Bật nhạc nền', off: 'Tắt nhạc nền' },
     errors: {
       invalidInviteTitle: 'Không tìm thấy thiệp mời này',
-      invalidInviteText: 'Đường link có thể bị sai hoặc không còn hiệu lực. Bạn vui lòng kiểm tra lại link hoặc liên hệ chủ thiệp nhé.',
+      invalidInviteText: 'Đường link có thể bị sai hoặc không còn hiệu lực. Quý khách vui lòng kiểm tra lại link hoặc liên hệ chủ thiệp nhé.',
       backHome: 'Về trang thiệp chung',
       loadingInvite: 'Đang mở thiệp…',
       loadFailed: 'Chưa mở được thiệp. Vui lòng kiểm tra kết nối và thử lại.',
