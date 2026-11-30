@@ -310,7 +310,8 @@ export const wedding: WeddingConfig = {
       calendarTitle: 'Tháng {month} · {year}',
       calendarMarked: 'Ngày được đánh dấu',
       weekdays: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-      untilEvent: 'Đang đếm tới: {event} · {time}, {date}',
+      // Dòng nhỏ dưới tiêu đề đếm ngược. Để '' = ẩn. Có thể dùng {event} {time} {date}, ví dụ 'Đang đếm tới: {event} · {time}, {date}'
+      untilEvent: '',
       done: 'Ngày vui đã diễn ra',
       doneSub: 'Cảm ơn quý khách đã đồng hành và gửi những lời chúc tốt đẹp đến gia đình.',
       days: 'Ngày',

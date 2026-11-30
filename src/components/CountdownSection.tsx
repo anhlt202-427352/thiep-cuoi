@@ -14,7 +14,7 @@ export function CountdownSection({ guest }: { guest: Guest | null }) {
   const events = visibleEvents(wedding.events, guest).filter((e) => e.status === 'confirmed');
   const { target, event } = pickCountdownTarget(guest ? events : events.filter((e) => e.id === 'ceremony'), now, wedding);
   const cd = getCountdown(target, now);
-  const untilLabel = event
+  const untilLabel = event && t.untilEvent
     ? t.untilEvent
         .replace('{event}', event.title)
         .replace('{time}', event.time)
