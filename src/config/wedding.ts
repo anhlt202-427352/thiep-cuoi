@@ -163,6 +163,7 @@ export const wedding: WeddingConfig = {
     height: 1600,
   },
   gallery: [
+    { src: '/images/web/photo-01.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
     { src: '/images/web/photo-02.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
     { src: '/images/web/photo-03.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
     { src: '/images/web/photo-04.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
@@ -180,6 +181,9 @@ export const wedding: WeddingConfig = {
     { src: '/images/web/photo-16.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
     { src: '/images/web/photo-17.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1067, height: 1600 },
     { src: '/images/web/photo-18.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1600, height: 1067 },
+    { src: '/images/web/photo-19.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1600, height: 1067 },
+    { src: '/images/web/photo-20.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1600, height: 1067 },
+    { src: '/images/web/photo-21.jpg', alt: 'Ảnh cưới Tuấn Anh và Quỳnh Trang', width: 1601, height: 1067 },
   ],
 
   // ───────────────────────── Câu chuyện của chúng mình ─────────────────────────
