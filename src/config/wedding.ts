@@ -127,22 +127,22 @@ export const wedding: WeddingConfig = {
     {
       id: 'engagement',
       title: 'Lễ ăn hỏi',
-      description: 'Dự kiến ngày 18/12/2026.',
-      date: '2026-12-18',
-      time: '00:00', // TODO: điền giờ chính thức
-      venueId: undefined, // TODO: chọn địa điểm khi đã chốt
-      audience: 'both',
-      status: 'draft',
+      description: 'Lễ ăn hỏi tại nhà gái',
+      date: '2026-12-19',
+      time: '08:00', // TODO: điền giờ chính thức
+      venueId: 'bride-home', // TODO: chọn địa điểm khi đã chốt
+      audience: 'bride',
+      status: 'confirmed',
     },
     {
       id: 'bride-pickup',
       title: 'Lễ đón dâu',
       description: 'Ngày 20/12/2026 — giờ giấc chi tiết sẽ cập nhật.',
       date: '2026-12-20',
-      time: '00:00', // TODO: điền giờ chính thức
-      venueId: undefined, // TODO: chọn địa điểm khi đã chốt
+      time: '07:00', // TODO: điền giờ chính thức
+      venueId: 'bride-home', // TODO: chọn địa điểm khi đã chốt
       audience: 'groom',
-      status: 'draft',
+      status: 'confirmed',
     },
   ],
 
