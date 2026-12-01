@@ -274,10 +274,10 @@ export const wedding: WeddingConfig = {
       eyebrow: 'Thiệp mời cưới',
       // Câu mời ở ảnh bìa, tuỳ theo nhà mà khách được mời. Có thể dùng {name} {salutation} {pronoun} {display_suffix} {groom} {bride}.
       // Muốn một khách có câu riêng: điền cột hero_message trong danh sách khách.
-      invitation: 'Trân trọng kính mời {pronoun} đến dự lễ thành hôn của chúng mình',
+      invitation: '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!',
       invitationByHouse: {
-        groom: 'Trân trọng kính mời {pronoun} đến dự lễ thành hôn của {groom} và {bride} tại gia đình nhà trai',
-        bride: 'Trân trọng kính mời {pronoun} đến chung vui tiệc mừng lễ thành hôn của {bride} và {groom} tại gia đình nhà gái',
+        groom: '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!',
+        bride: '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!',
       },
       scrollHint: 'Cuộn xuống',
       cta: 'Xem thiệp mời',

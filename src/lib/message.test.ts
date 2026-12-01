@@ -16,15 +16,17 @@ describe('resolveMaxAttendees', () => {
 
 describe('heroMessage', () => {
   it('đổi cách xưng hô theo khách', () => {
-    expect(heroMessage({ ...base, pronoun: 'anh' }, groomEv, wedding)).toContain('kính mời anh đến dự');
-    expect(heroMessage(base, groomEv, wedding)).toContain('kính mời bạn đến dự');
+    expect(heroMessage({ ...base, pronoun: 'anh' }, groomEv, wedding)).toBe('Trân trọng kính mời anh đến chung vui cùng Trang và Tuấn Anh nhé!');
+    expect(heroMessage(base, groomEv, wedding)).toBe('Trân trọng kính mời bạn đến chung vui cùng Trang và Tuấn Anh nhé!');
+    expect(heroMessage({ ...base, pronoun: 'anh', displaySuffix: 'cùng gia đình' }, groomEv, wedding)).toBe('Trân trọng kính mời anh cùng gia đình đến chung vui cùng Trang và Tuấn Anh nhé!');
   });
   it('ưu tiên câu riêng của khách và thay biến', () => {
     expect(heroMessage({ ...base, heroMessage: 'Mời {name}!' }, groomEv, wedding)).toBe('Mời Anh Minh!');
   });
-  it('khác nhau theo nhà', () => {
-    expect(heroMessage(base, groomEv, wedding)).toBe(wedding.texts.hero.invitationByHouse.groom.replaceAll('{pronoun}', 'bạn').replaceAll('{groom}', 'Tuấn Anh').replaceAll('{bride}', 'Quỳnh Trang'));
-    expect(heroMessage(base, brideEv, wedding)).not.toBe(heroMessage(base, groomEv, wedding));
+  it('dùng theo cấu hình từng nhà (hiện cả hai nhà dùng chung một câu)', () => {
+    const cfg = { ...wedding, texts: { ...wedding.texts, hero: { ...wedding.texts.hero, invitationByHouse: { groom: 'Nhà trai {pronoun}', bride: 'Nhà gái {pronoun}' } } } };
+    expect(heroMessage(base, groomEv, cfg)).toBe('Nhà trai bạn');
+    expect(heroMessage(base, brideEv, cfg)).toBe('Nhà gái bạn');
   });
   it('chèn {display_suffix} và dọn khoảng trắng khi khách không có', () => {
     const tpl = '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!';
