@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wedding } from '../config/wedding';
-import { demoGuests } from './fixtures/guests';
+import { demoGuests, plannedEvents } from './fixtures/guests';
 import { checkConfig } from './configCheck';
 import { parseVideoUrl } from './video';
 
@@ -24,7 +24,8 @@ describe('cấu hình mặc định', () => {
     expect(new Set(demoGuests.map((g) => g.token)).size).toBe(demoGuests.length);
   });
   it('mỗi khách thử chỉ được mời đến một nhà', () => {
-    const venueOfEvent = (id: string) => wedding.events.find((e) => e.id === id)?.venueId;
+    const planned = plannedEvents(wedding.events).filter((e) => e.status === 'confirmed');
+    const venueOfEvent = (id: string) => planned.find((e) => e.id === id)?.venueId;
     for (const g of demoGuests) {
       const houses = new Set(g.invitedEventIds.map(venueOfEvent).filter(Boolean));
       expect(houses.size, g.displayName).toBe(1);
@@ -34,11 +35,6 @@ describe('cấu hình mặc định', () => {
     const v = wedding.venues.find((x) => x.id === 'bride-home')!;
     expect(v.coordinates!.lat).toBeCloseTo(20 + 48 / 60 + 31.4 / 3600, 5);
     expect(v.coordinates!.lng).toBeCloseTo(105 + 45 / 60 + 29.6 / 3600, 5);
-  });
-  it('sự kiện chưa xác nhận mặc định là nháp', () => {
-    for (const id of ['engagement', 'bride-pickup']) {
-      expect(wedding.events.find((e) => e.id === id)?.status).toBe('draft');
-    }
   });
 });
 

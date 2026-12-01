@@ -12,7 +12,7 @@ describe('ics', () => {
     expect(ics).toContain('DTSTART:20261220T030000Z'); // 10:00 +07
     expect(ics).toContain('DTSTART:20261220T033000Z'); // 10:30 +07
     expect(ics).toContain('\r\n');
-    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(4);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(confirmed.length);
     expect(ics).toContain('GEO:20.808722;105.758222'); // toạ độ nhà gái
     expect(ics).toContain('LOCATION:Nhà gái\\, Xóm Ngõ Giữa');
   });

@@ -114,7 +114,7 @@ src/
     wedding.ts        ← FILE BẠN SỬA: nội dung, ngày giờ, sự kiện, chữ, bật/tắt section
     theme.ts          ← màu sắc, font
   components/         ← các phần của trang (Hero, Timeline, Gallery, Rsvp, Guestbook…)
-  pages/              ← HomePage (/), InvitePage (/invite/:token), AdminPage (/admin)
+  pages/              ← HomePage (/), InvitePage (/invite/:token), AdminGuestsPage (/admin/guests)
   services/           ← tách "nơi lưu dữ liệu" khỏi giao diện
     supabaseAdapter.ts  Supabase (production)
     backend.ts          chọn Supabase (hoặc báo chưa cấu hình)
@@ -189,7 +189,7 @@ Script **báo lỗi kèm số dòng** nếu trùng `guest_id`, sai nhóm, số n
 
 - ✅ **Đã viết:** migration SQL (`supabase/migrations/0001_init.sql`), adapter `supabaseAdapter.ts`, script nhập khách.
 - 🧪 **Đã kiểm thử một phần, nhưng CHƯA kiểm thử với một dự án Supabase thật.** Khi phát triển: (1) file SQL được chạy thử trên một engine PostgreSQL cục bộ (PGlite, có giả lập vai trò `anon`/`authenticated`) — đã xác nhận khách ẩn danh không đọc/ghi trực tiếp bảng được, token sai bị từ chối, vượt số người bị từ chối, `declined` luôn = 0 người, lời chúc `pending` không công khai, giới hạn tốc độ hoạt động; (2) phía giao diện được thử với máy chủ giả lập trả về đúng định dạng JSON. Các phần **chưa** được thử: lớp PostgREST của Supabase, chính sách quản trị dùng `auth.uid()` thật, và email/đăng nhập. Hãy chạy checklist bên dưới trên dự án thật trước khi gửi thiệp.
-- ❌ **Chưa có:** dashboard quản trị (`/admin` chỉ là trang thông báo, **không** giả vờ được bảo vệ), tự động chống spam nâng cao (CAPTCHA), metadata chia sẻ riêng từng khách.
+- ❌ **Chưa có:** duyệt lời chúc trong trang quản trị, tự động chống spam nâng cao (CAPTCHA), metadata chia sẻ riêng từng khách.
 
 ### Các bước
 
@@ -232,7 +232,7 @@ Script **báo lỗi kèm số dòng** nếu trùng `guest_id`, sai nhóm, số n
 
 ### Tính năng cần làm thêm sau (backlog)
 
-- Trang `/admin` thật dùng Supabase Auth (xem/sửa khách, duyệt lời chúc, xuất CSV RSVP).
+- Duyệt lời chúc và xuất CSV RSVP trong trang quản trị.
 - Chống spam bằng CAPTCHA.
 - Ảnh xem trước (Open Graph) riêng từng khách — xem “Giới hạn chia sẻ” bên dưới.
 
@@ -287,3 +287,22 @@ Trong `src/config/wedding.ts`:
 - `couple.heartStyle`: kiểu trái tim thay cho dấu "&" — `solid`, `outline`, `double` hoặc `ornate`.
 - `rsvp.defaultMaxAttendees`: số khách tối đa mặc định (10), không hiển thị.
 - `texts.hero.invitationByHouse`: câu mời theo nhà trai/nhà gái.
+
+
+## Quản lý khách mời (`/admin/guests`)
+
+Trang riêng cho chủ thiệp: thêm/sửa/xoá khách, copy tin mời kèm link cá nhân, đánh dấu "đã mời trực tiếp" / "đã gửi thiệp online", xem RSVP.
+
+**Cài đặt (làm một lần):**
+
+1. Supabase → SQL Editor → chạy toàn bộ `supabase/migrations/0002_guest_manager.sql` (chạy sau `0001_init.sql`, chạy lại nhiều lần vẫn an toàn, không xoá dữ liệu).
+2. Supabase → Authentication → Sign In / Providers → tắt **Allow new users to sign up** (chỉ tài khoản bạn tạo tay mới đăng nhập được).
+3. Tài khoản đăng nhập phải có trong bảng `admins` (xem mục tạo admin phía trên).
+4. Vercel → Settings → Environment Variables: thêm `VITE_SITE_URL=https://thiep-cuoi-7mgh.vercel.app` (để link cá nhân không bị thành localhost), rồi Redeploy.
+5. `git add . && git commit -m "Guest Manager" && git push` để Vercel deploy, rồi mở `/admin/guests`.
+
+**Lưu ý:**
+- Bảo mật nằm ở Supabase (RLS + hàm `admin_*`); frontend chỉ dùng anon key, không có service_role.
+- Khách thêm trong trang quản trị có hiệu lực ngay, không cần deploy lại.
+- Script `guests:import` ghi cùng bảng `guests`; sau khi dùng trang quản trị, đừng import lại CSV cũ để khỏi ghi đè chỉnh sửa.
+- Link cá nhân (token) không bao giờ đổi khi sửa khách.

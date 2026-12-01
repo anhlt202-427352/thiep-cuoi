@@ -1,0 +1,201 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { wedding } from '../../config/wedding';
+import {
+  GROUP_LABEL,
+  defaultEventIds,
+  eventsForHouse,
+  findDuplicates,
+  houseForGroup,
+  validateGuestForm,
+  type AdminGuest,
+  type GuestForm as GuestFormValues,
+  type House,
+} from '../../lib/guestAdmin';
+import type { GuestGroup } from '../../types';
+import { Modal } from './adminUi';
+
+const PRONOUNS = ['anh', 'chị', 'em', 'bạn', 'cô', 'chú', 'cô chú', 'bác', 'hai bạn', 'anh chị', 'chị cùng gia đình'];
+
+/** Form thêm / sửa khách. Khi sửa, mã khách và token (link thiệp) giữ nguyên, chỉ đổi thông tin hiển thị. */
+export function GuestForm({
+  mode,
+  initial,
+  guests,
+  editing,
+  onSubmit,
+  onClose,
+}: {
+  mode: 'create' | 'edit';
+  initial: GuestFormValues;
+  guests: AdminGuest[];
+  editing?: AdminGuest;
+  onSubmit: (form: GuestFormValues) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [form, setForm] = useState(initial);
+  const [errors, setErrors] = useState<ReturnType<typeof validateGuestForm>>({});
+  const [busy, setBusy] = useState(false);
+  const [dupAck, setDupAck] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  const set = <K extends keyof GuestFormValues>(key: K, value: GuestFormValues[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const duplicates = useMemo(() => findDuplicates([form.displayName, form.internalName], guests, editing?.id), [form.displayName, form.internalName, guests, editing?.id]);
+
+  // Sự kiện hiển thị để chọn: của nhà đang chọn + những sự kiện khách đang có (để không làm mất khi sửa)
+  const houseEvents = eventsForHouse(form.house, wedding.events);
+  const extra = wedding.events.filter((e) => form.eventIds.includes(e.id) && !houseEvents.some((h) => h.id === e.id));
+  const selectable = [...houseEvents, ...extra];
+
+  function changeHouse(house: House) {
+    setForm((f) => ({ ...f, house, eventIds: defaultEventIds(house, guests, wedding.events) }));
+  }
+  function changeGroup(group: GuestGroup) {
+    setForm((f) => {
+      const house = houseForGroup(group, f.house);
+      return { ...f, guestGroup: group, house, eventIds: house === f.house ? f.eventIds : defaultEventIds(house, guests, wedding.events) };
+    });
+  }
+  function toggleEvent(id: string) {
+    setForm((f) => ({ ...f, eventIds: f.eventIds.includes(id) ? f.eventIds.filter((x) => x !== id) : [...f.eventIds, id] }));
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const found = validateGuestForm(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    if (mode === 'create' && duplicates.length > 0 && !dupAck) {
+      setDupAck(true); // lần bấm đầu: chỉ cảnh báo; bấm lần hai mới thêm thật
+      return;
+    }
+    setBusy(true);
+    setSubmitError('');
+    try {
+      await onSubmit(form);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Không lưu được, vui lòng thử lại.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const err = (k: keyof GuestFormValues) => errors[k] && <p className="mt-1 text-sm text-wine" role="alert">{errors[k]}</p>;
+
+  return (
+    <Modal title={mode === 'create' ? 'Thêm khách mời' : 'Sửa thông tin khách'} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <div>
+          <label htmlFor="gf-display" className="mb-1 block text-sm text-ink-soft">Tên hiển thị trên thiệp *</label>
+          <input id="gf-display" className="field" value={form.displayName} onChange={(e) => { set('displayName', e.target.value); setDupAck(false); }} placeholder="Ví dụ: Anh Minh, Vợ chồng Phương – An" autoComplete="off" maxLength={90} />
+          {err('displayName')}
+        </div>
+        <div>
+          <label htmlFor="gf-internal" className="mb-1 block text-sm text-ink-soft">Tên khách mời (nội bộ, không bắt buộc)</label>
+          <input id="gf-internal" className="field" value={form.internalName} onChange={(e) => { set('internalName', e.target.value); setDupAck(false); }} placeholder="Họ tên đầy đủ để bạn dễ tìm" autoComplete="off" maxLength={90} />
+          {err('internalName')}
+        </div>
+
+        {duplicates.length > 0 && (
+          <div role="status" className="rounded-xl border border-champagne bg-champagne-light/50 px-4 py-3 text-sm text-ink">
+            <p className="font-medium">Có thể bị trùng với khách đã có:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {duplicates.slice(0, 4).map((d) => <li key={d.id}>{d.displayName}{d.internalName ? ` (${d.internalName})` : ''}</li>)}
+            </ul>
+            {mode === 'create' && dupAck && <p className="mt-2 font-medium text-wine">Bấm "Vẫn thêm khách này" nếu đây là người khác.</p>}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="gf-group" className="mb-1 block text-sm text-ink-soft">Nhóm khách</label>
+            <select id="gf-group" className="field" value={form.guestGroup} onChange={(e) => changeGroup(e.target.value as GuestGroup)}>
+              {(Object.keys(GROUP_LABEL) as GuestGroup[]).map((g) => <option key={g} value={g}>{GROUP_LABEL[g]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="gf-max" className="mb-1 block text-sm text-ink-soft">Số người tối đa</label>
+            <input id="gf-max" className="field" inputMode="numeric" value={form.maxAttendees} onChange={(e) => set('maxAttendees', e.target.value.replace(/[^\d]/g, ''))} />
+            {err('maxAttendees')}
+          </div>
+        </div>
+
+        <fieldset>
+          <legend className="mb-1 text-sm text-ink-soft">Được mời đến nhà</legend>
+          <div className="flex gap-2">
+            {(['groom', 'bride'] as const).map((h) => (
+              <label key={h} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border px-3 text-[0.95rem] ${form.house === h ? 'border-wine bg-wine/10 text-wine' : 'border-champagne/60 bg-white/60'}`}>
+                <input type="radio" name="gf-house" className="sr-only" checked={form.house === h} onChange={() => changeHouse(h)} />
+                {h === 'groom' ? 'Nhà trai' : 'Nhà gái'}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3 space-y-2">
+            {selectable.map((e) => (
+              <label key={e.id} className="flex min-h-11 items-start gap-3 rounded-xl border border-champagne/40 bg-white/60 px-3 py-2.5 text-sm">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#6e0e27]" checked={form.eventIds.includes(e.id)} onChange={() => toggleEvent(e.id)} />
+                <span>
+                  <span className="font-medium text-ink">{e.title}</span>
+                  <span className="block text-ink-soft">{e.time} · {e.date.split('-').reverse().join('/')}</span>
+                </span>
+              </label>
+            ))}
+            {selectable.length === 0 && <p className="text-sm text-ink-soft">Chưa có sự kiện đã xác nhận cho nhà này.</p>}
+          </div>
+          {err('eventIds')}
+        </fieldset>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="gf-pronoun" className="mb-1 block text-sm text-ink-soft">Cách xưng hô</label>
+            <input id="gf-pronoun" className="field" list="gf-pronouns" value={form.pronoun} onChange={(e) => set('pronoun', e.target.value)} placeholder="anh, chị, cô chú…" autoComplete="off" />
+            <datalist id="gf-pronouns">{PRONOUNS.map((p) => <option key={p} value={p} />)}</datalist>
+            {err('pronoun')}
+          </div>
+          <div>
+            <label htmlFor="gf-sal" className="mb-1 block text-sm text-ink-soft">Lời mở đầu</label>
+            <input id="gf-sal" className="field" value={form.salutation} onChange={(e) => set('salutation', e.target.value)} placeholder="Thân mời, Kính mời…" autoComplete="off" />
+            {err('salutation')}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="gf-notes" className="mb-1 block text-sm text-ink-soft">Ghi chú (chỉ bạn nhìn thấy)</label>
+          <textarea id="gf-notes" className="field min-h-20 resize-y" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Ví dụ: bạn đại học, đi cùng gia đình…" maxLength={520} />
+          {err('notes')}
+        </div>
+
+        <details className="rounded-xl border border-champagne/40 bg-white/50 px-4 py-3">
+          <summary className="cursor-pointer text-sm text-wine">Tuỳ chọn nâng cao (hiển thị trên thiệp)</summary>
+          <div className="mt-3 space-y-3">
+            <div>
+              <label htmlFor="gf-suffix" className="mb-1 block text-sm text-ink-soft">Dòng phụ dưới tên (ví dụ: và người thương)</label>
+              <input id="gf-suffix" className="field" value={form.displaySuffix} onChange={(e) => set('displaySuffix', e.target.value)} />
+              {err('displaySuffix')}
+            </div>
+            <div>
+              <label htmlFor="gf-hero" className="mb-1 block text-sm text-ink-soft">Câu chào ở ảnh bìa (để trống = câu mặc định)</label>
+              <textarea id="gf-hero" className="field min-h-20 resize-y" rows={2} value={form.heroMessage} onChange={(e) => set('heroMessage', e.target.value)} />
+              {err('heroMessage')}
+            </div>
+            <div>
+              <label htmlFor="gf-custom" className="mb-1 block text-sm text-ink-soft">Lời nhắn riêng trong thẻ lời mời</label>
+              <textarea id="gf-custom" className="field min-h-20 resize-y" rows={2} value={form.customMessage} onChange={(e) => set('customMessage', e.target.value)} />
+              {err('customMessage')}
+            </div>
+          </div>
+        </details>
+
+        {mode === 'edit' && <p className="text-sm text-ink-soft">Link thiệp của khách này được giữ nguyên khi bạn sửa thông tin.</p>}
+        {submitError && <p role="alert" className="rounded-xl bg-wine/10 px-4 py-3 text-sm text-wine">{submitError}</p>}
+
+        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>Huỷ</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : mode === 'edit' ? 'Lưu thay đổi' : dupAck && duplicates.length > 0 ? 'Vẫn thêm khách này' : 'Thêm khách'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

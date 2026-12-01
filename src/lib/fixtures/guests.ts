@@ -1,4 +1,4 @@
-import type { Guest } from '../../types';
+import type { Guest, WeddingEvent } from '../../types';
 
 /** `maxAttendees` bỏ trống = dùng mặc định trong wedding.ts (rsvp.defaultMaxAttendees). */
 export type DemoGuest = Omit<Guest, 'maxAttendees'> & { maxAttendees?: number };
@@ -69,3 +69,10 @@ export const demoGuests: DemoGuest[] = [
     invitedEventIds: ['bride-welcome', 'bride-party'],
   },
 ];
+
+/**
+ * Bộ sự kiện dùng cho test: giống wedding.events nhưng ép lễ ăn hỏi và lễ đón dâu về trạng thái nháp,
+ * để các test về "sự kiện nháp bị ẩn" không phụ thuộc việc chủ thiệp đã xác nhận hai sự kiện này hay chưa.
+ */
+export const plannedEvents = (events: WeddingEvent[]): WeddingEvent[] =>
+  events.map((e) => (e.id === 'engagement' || e.id === 'bride-pickup' ? { ...e, status: 'draft' as const } : e));
