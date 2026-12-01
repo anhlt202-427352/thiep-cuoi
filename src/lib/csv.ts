@@ -1,7 +1,7 @@
 import type { Guest, GuestGroup } from '../types';
 
 /** Đọc CSV (UTF-8, có/không BOM). Hỗ trợ dấu ngoặc kép, dấu phẩy và xuống dòng trong ô, "" là dấu nháy kép. */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, delimiter = ','): string[][] {
   const src = text.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -17,7 +17,7 @@ export function parseCsv(text: string): string[][] {
         } else inQuotes = false;
       } else cell += ch;
     } else if (ch === '"') inQuotes = true;
-    else if (ch === ',') {
+    else if (ch === delimiter) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n' || ch === '\r') {

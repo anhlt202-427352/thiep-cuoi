@@ -1,13 +1,15 @@
-import { LogOut, MessageSquareText, Plus, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { FileUp, LogOut, MessageSquareText, Plus, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminLogin } from '../components/admin/AdminLogin';
 import { GuestForm } from '../components/admin/GuestForm';
 import { GuestList } from '../components/admin/GuestList';
+import { ImportPanel, type ImportOutcome } from '../components/admin/ImportPanel';
 import { TemplatePanel } from '../components/admin/TemplatePanel';
 import { ConfirmDialog, Modal, Toast, type ToastState } from '../components/admin/adminUi';
 import { wedding } from '../config/wedding';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { copyText } from '../lib/clipboard';
+import type { ImportRow } from '../lib/guestImport';
 import {
   DEFAULT_FILTERS,
   DEFAULT_TEMPLATE,
@@ -120,6 +122,7 @@ type Dialog =
   | { kind: 'edit'; guest: AdminGuest }
   | { kind: 'delete'; guest: AdminGuest }
   | { kind: 'template' }
+  | { kind: 'import' }
   | { kind: 'created'; guest: AdminGuest }
   | null;
 
@@ -282,6 +285,28 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
     setDialog({ kind: 'created', guest: created });
   }
 
+  async function importGuests(rows: ImportRow[], onProgress: (done: number) => void): Promise<ImportOutcome> {
+    const taken = new Set(all.map((g) => g.id));
+    const outcome: ImportOutcome = { added: 0, failed: [] };
+    for (const [i, row] of rows.entries()) {
+      const id = row.id || newGuestId(taken);
+      taken.add(id);
+      try {
+        await api.createGuest(id, formToFields(row.form), row.form.eventIds);
+        outcome.added++;
+      } catch (e) {
+        if (e instanceof AdminError && e.code === 'ERR_SESSION') {
+          void onSignOut();
+          throw e;
+        }
+        outcome.failed.push({ line: row.line, name: row.form.displayName, reason: e instanceof Error ? e.message : 'Không rõ lỗi' });
+      }
+      onProgress(i + 1);
+    }
+    await load(true);
+    return outcome;
+  }
+
   async function confirmDelete() {
     if (dialog?.kind !== 'delete') return;
     const g = dialog.guest;
@@ -372,6 +397,9 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
               value={filters.query}
               onChange={(e) => set('query', e.target.value)}
             />
+            <button type="button" onClick={() => setDialog({ kind: 'import' })} className="btn btn-ghost shrink-0 !px-3" aria-label="Nhập khách từ file CSV" title="Nhập khách từ file CSV">
+              <FileUp className="h-5 w-5" aria-hidden="true" />
+            </button>
             <button type="button" onClick={() => setDialog({ kind: 'create' })} className="btn btn-primary shrink-0 !px-4">
               <Plus className="h-5 w-5" aria-hidden="true" /> <span className="hidden min-[420px]:inline">Thêm khách</span><span className="min-[420px]:hidden">Thêm</span>
             </button>
@@ -453,6 +481,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
       {dialog?.kind === 'edit' && (
         <GuestForm mode="edit" initial={formFromGuest(dialog.guest, wedding.events)} guests={all} editing={dialog.guest} onSubmit={submitForm} onClose={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'import' && <ImportPanel guests={all} onImport={importGuests} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'template' && (
         <TemplatePanel
           initial={defaultTemplate}

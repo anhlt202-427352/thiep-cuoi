@@ -306,3 +306,5 @@ Trang riêng cho chủ thiệp: thêm/sửa/xoá khách, copy tin mời kèm lin
 - Khách thêm trong trang quản trị có hiệu lực ngay, không cần deploy lại.
 - Script `guests:import` ghi cùng bảng `guests`; sau khi dùng trang quản trị, đừng import lại CSV cũ để khỏi ghi đè chỉnh sửa.
 - Link cá nhân (token) không bao giờ đổi khi sửa khách.
+
+**Nhập khách hàng loạt từ CSV:** ở trang `/admin/guests` bấm nút biểu tượng tải lên cạnh ô tìm kiếm → chọn file CSV (cùng cột với file `guests.csv` cũ; Excel tiếng Việt lưu bằng dấu `;` cũng đọc được) → xem trước từng dòng → bỏ chọn dòng không muốn → bấm "Nhập". Chỉ thêm mới: `guest_id` đã có thì bỏ qua, tên trùng thì mặc định không chọn. Để trống `guest_id` / `invited_event_ids` thì hệ thống tự sinh mã và dùng sự kiện mặc định của nhà đó. Có nút "Tải file mẫu".
