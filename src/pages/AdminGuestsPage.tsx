@@ -147,7 +147,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
   }, [dialog]);
 
   const baseUrl = useMemo(() => resolveBaseUrl(wedding, import.meta.env.VITE_SITE_URL as string | undefined, window.location.origin), []);
-  const ctx = useMemo(() => ({ baseUrl, events: wedding.events }), [baseUrl]);
+  const ctx = useMemo(() => ({ baseUrl, events: wedding.events, defaultSalutation: wedding.texts.invitation.defaultSalutation, defaultPronoun: wedding.texts.invitation.defaultPronoun }), [baseUrl]);
 
   const notify = useCallback((kind: ToastState['kind'], text: string) => {
     clearTimeout(toastTimer.current);

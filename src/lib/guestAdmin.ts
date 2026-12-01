@@ -228,14 +228,22 @@ export const TEMPLATE_VARIABLES = [
   { name: 'guest_display_name', hint: 'Tên hiển thị trên thiệp' },
   { name: 'invitation_url', hint: 'Link thiệp cá nhân hoá' },
   { name: 'event_date', hint: 'Ngày dự lễ của khách, ví dụ 20/12' },
+  { name: 'salutation', hint: 'Lời xưng hô đầu thiệp, ví dụ "Kính mời" (trống thì dùng mặc định)' },
+  { name: 'pronoun', hint: 'Cách gọi khách, ví dụ "anh", "chị" (trống thì dùng mặc định)' },
+  { name: 'display_suffix', hint: 'Phần đi kèm, ví dụ "cùng gia đình" (trống thì bỏ qua)' },
 ] as const;
 
-export const DEFAULT_TEMPLATE =
-  'Em gửi {{guest_display_name}} thiệp cưới online của hai vợ chồng em nhé. Rất mong {{guest_display_name}} đến chung vui cùng chúng em vào ngày {{event_date}} ạ!\n{{invitation_url}}';
+/** Các biến cũng được viết bằng một cặp ngoặc, giống câu chào ở thiệp: {salutation} {pronoun} {display_suffix}. */
+const SINGLE_BRACE_VARIABLES = ['salutation', 'pronoun', 'display_suffix'];
+
+export const DEFAULT_TEMPLATE = '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!\n{{invitation_url}}';
 
 export interface MessageContext {
   baseUrl: string;
   events: WeddingEvent[];
+  /** Lời xưng hô / cách gọi dùng khi khách chưa có (lấy từ wedding.texts.invitation) */
+  defaultSalutation?: string;
+  defaultPronoun?: string;
 }
 
 export function templateValues(guest: AdminGuest, ctx: MessageContext): Record<string, string> {
@@ -244,12 +252,20 @@ export function templateValues(guest: AdminGuest, ctx: MessageContext): Record<s
     guest_display_name: guest.displayName,
     invitation_url: invitationUrl(ctx.baseUrl, guest.token),
     event_date: guestEventDate(guest.eventIds, ctx.events),
+    salutation: guest.salutation?.trim() || ctx.defaultSalutation || 'Trân trọng kính mời',
+    pronoun: guest.pronoun?.trim() || ctx.defaultPronoun || 'bạn',
+    display_suffix: guest.displaySuffix?.trim() ?? '',
   };
 }
 
 /** Thay {{biến}} (cho phép khoảng trắng trong ngoặc). Biến lạ được giữ nguyên để người dùng nhìn thấy lỗi. */
 export function renderTemplate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (whole, name: string) => (name in values ? values[name] : whole));
+  return template
+    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (whole, name: string) => (name in values ? values[name] : whole))
+    .replace(/\{\s*([a-z_]+)\s*\}/gi, (whole, name: string) => (SINGLE_BRACE_VARIABLES.includes(name.toLowerCase()) && name.toLowerCase() in values ? values[name.toLowerCase()] : whole))
+    .replace(/[ \t]{2,}/g, ' ') // biến rỗng (vd. display_suffix) không để lại khoảng trắng thừa
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/ +([,.!?;:])/g, '$1');
 }
 
 /** Tin nhắn hoàn chỉnh của một khách: mẫu riêng nếu có, không thì mẫu mặc định. */

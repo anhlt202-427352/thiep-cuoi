@@ -137,14 +137,20 @@ describe('mẫu tin nhắn', () => {
   it('biến lạ được giữ nguyên để dễ nhìn ra lỗi', () => {
     expect(renderTemplate('Chào {{ten_la}}', { guest_name: 'A' })).toBe('Chào {{ten_la}}');
   });
-  it('tin nhắn mặc định chứa đúng link cá nhân hoá và ngày theo nhà của khách', () => {
-    const groom = buildMessage(make(), DEFAULT_TEMPLATE, ctx);
-    expect(groom).toContain('https://thiep.example.vn/invite/tokenABC1234');
-    expect(groom).toContain('Anh Minh');
-    expect(groom).toContain('ngày 20/12');
-    expect(groom.endsWith('https://thiep.example.vn/invite/tokenABC1234')).toBe(true);
-    const bride = buildMessage(make({ eventIds: ['bride-welcome', 'bride-party'], guestGroup: 'bride', displayName: 'Em Lan' }), DEFAULT_TEMPLATE, ctx);
-    expect(bride).toContain('ngày 19/12');
+  it('tin nhắn mặc định theo mẫu {salutation} {pronoun} {display_suffix} và kèm đúng link cá nhân', () => {
+    const g = make({ salutation: 'Kính mời', pronoun: 'anh', displaySuffix: 'cùng gia đình' });
+    expect(buildMessage(g, DEFAULT_TEMPLATE, ctx)).toBe(
+      'Kính mời anh cùng gia đình đến chung vui cùng Trang và Tuấn Anh nhé!\nhttps://thiep.example.vn/invite/tokenABC1234',
+    );
+  });
+  it('khách không có display_suffix: không để lại khoảng trắng thừa; thiếu xưng hô thì dùng mặc định', () => {
+    const msg = buildMessage(make({ salutation: undefined, pronoun: 'chị', displaySuffix: undefined }), DEFAULT_TEMPLATE, { ...ctx, defaultSalutation: 'Trân trọng kính mời' });
+    expect(msg.split('\n')[0]).toBe('Trân trọng kính mời chị đến chung vui cùng Trang và Tuấn Anh nhé!');
+    expect(buildMessage(make({ pronoun: undefined, salutation: undefined }), '{pronoun}, {salutation}!', ctx)).toBe('bạn, Trân trọng kính mời!');
+  });
+  it('hỗ trợ cả {{salutation}} (hai ngoặc) và vẫn dùng được {{guest_display_name}}, {{event_date}}', () => {
+    const g = make({ salutation: 'Kính mời', pronoun: 'anh' });
+    expect(buildMessage(g, '{{salutation}} {{pronoun}} {{guest_display_name}} ngày {{event_date}}', ctx)).toBe('Kính mời anh Anh Minh ngày 20/12');
   });
   it('mẫu riêng của khách được ưu tiên; guest_name dùng tên nội bộ nếu có', () => {
     const g = make({ inviteMessage: 'Chào {{guest_name}}, xem thiệp: {{invitation_url}}', internalName: 'Minh Nguyễn' });
