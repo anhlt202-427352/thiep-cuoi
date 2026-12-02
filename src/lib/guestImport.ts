@@ -1,7 +1,7 @@
 import type { GuestGroup, WeddingConfig, WeddingEvent } from '../types';
 import { GUEST_CSV_HEADERS, parseCsv, toCsv } from './csv';
 import {
-  defaultEventIds,
+  defaultEventIdsForGroup,
   emptyForm,
   findDuplicates,
   houseForGroup,
@@ -105,7 +105,7 @@ export function planGuestImport(text: string, events: WeddingEvent[], existing: 
     const eventIds = get('invited_event_ids').split(/[|;]/).map((s) => s.trim()).filter(Boolean);
     const unknown = eventIds.filter((e) => !knownEvents.has(e));
     if (unknown.length > 0) messages.push(`sự kiện không tồn tại: ${unknown.join(', ')}`);
-    form.eventIds = eventIds.length > 0 ? [...new Set(eventIds)] : group ? defaultEventIds(form.house, existing, events) : [];
+    form.eventIds = eventIds.length > 0 ? [...new Set(eventIds)] : group ? defaultEventIdsForGroup(group, form.house, existing, events) : [];
 
     for (const msg of Object.values(validateGuestForm(form))) if (msg) messages.push(msg);
 

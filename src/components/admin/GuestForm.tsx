@@ -2,8 +2,8 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { wedding } from '../../config/wedding';
 import {
   GROUP_LABEL,
-  defaultEventIds,
-  eventsForHouse,
+  defaultEventIdsForGroup,
+  eventsForGroup,
   findDuplicates,
   houseForGroup,
   validateGuestForm,
@@ -42,17 +42,19 @@ export function GuestForm({
   const duplicates = useMemo(() => findDuplicates([form.displayName, form.internalName], guests, editing?.id), [form.displayName, form.internalName, guests, editing?.id]);
 
   // Sự kiện hiển thị để chọn: của nhà đang chọn + những sự kiện khách đang có (để không làm mất khi sửa)
-  const houseEvents = eventsForHouse(form.house, wedding.events);
+  const isBoth = form.guestGroup === 'both';
+  const houseEvents = eventsForGroup(form.guestGroup, form.house, wedding.events);
   const extra = wedding.events.filter((e) => form.eventIds.includes(e.id) && !houseEvents.some((h) => h.id === e.id));
   const selectable = [...houseEvents, ...extra];
 
   function changeHouse(house: House) {
-    setForm((f) => ({ ...f, house, eventIds: defaultEventIds(house, guests, wedding.events) }));
+    setForm((f) => ({ ...f, house, eventIds: defaultEventIdsForGroup(f.guestGroup, house, guests, wedding.events) }));
   }
   function changeGroup(group: GuestGroup) {
     setForm((f) => {
       const house = houseForGroup(group, f.house);
-      return { ...f, guestGroup: group, house, eventIds: house === f.house ? f.eventIds : defaultEventIds(house, guests, wedding.events) };
+      const same = group === f.guestGroup || (group !== 'both' && f.guestGroup !== 'both' && house === f.house);
+      return { ...f, guestGroup: group, house, eventIds: same ? f.eventIds : defaultEventIdsForGroup(group, house, guests, wedding.events) };
     });
   }
   function toggleEvent(id: string) {
@@ -121,8 +123,8 @@ export function GuestForm({
         </div>
 
         <fieldset>
-          <legend className="mb-1 text-sm text-ink-soft">Được mời đến nhà</legend>
-          <div className="flex gap-2">
+          <legend className="mb-1 text-sm text-ink-soft">{isBoth ? 'Được mời các sự kiện (cả hai nhà)' : 'Được mời đến nhà'}</legend>
+          <div className={isBoth ? 'hidden' : 'flex gap-2'}>
             {(['groom', 'bride'] as const).map((h) => (
               <label key={h} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border px-3 text-[0.95rem] ${form.house === h ? 'border-wine bg-wine/10 text-wine' : 'border-champagne/60 bg-white/60'}`}>
                 <input type="radio" name="gf-house" className="sr-only" checked={form.house === h} onChange={() => changeHouse(h)} />

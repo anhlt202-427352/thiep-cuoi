@@ -420,6 +420,17 @@ export function defaultEventIds(house: House, guests: AdminGuest[], events: Wedd
   return best ? best.ids : eventsForHouse(house, events).map((e) => e.id);
 }
 
+/** Sự kiện đã xác nhận có thể mời một khách thuộc nhóm này: nhóm "cả hai nhà" thấy mọi sự kiện, còn lại chỉ của nhà tương ứng. */
+export function eventsForGroup(group: GuestGroup, house: House, events: WeddingEvent[]): WeddingEvent[] {
+  if (group === 'both') return events.filter((e) => e.status === 'confirmed').sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  return eventsForHouse(house, events);
+}
+
+/** Sự kiện mặc định khi thêm khách: nhóm "cả hai nhà" được mời mọi sự kiện; nhóm khác theo bộ sự kiện phổ biến của nhà đó. */
+export function defaultEventIdsForGroup(group: GuestGroup, house: House, guests: AdminGuest[], events: WeddingEvent[]): string[] {
+  return group === 'both' ? eventsForGroup('both', house, events).map((e) => e.id) : defaultEventIds(house, guests, events);
+}
+
 /** Dữ liệu gửi cho hàm admin_create_guest / admin_update_guest (khoá theo tên cột trong CSDL). */
 export function formToFields(form: GuestForm): Record<string, string | number> {
   return {

@@ -5,6 +5,8 @@ import {
   DEFAULT_FILTERS,
   DEFAULT_TEMPLATE,
   selfPronoun,
+  eventsForGroup,
+  defaultEventIdsForGroup,
   buildMessage,
   computeStats,
   defaultEventIds,
@@ -261,5 +263,19 @@ describe('kiểm tra form khách', () => {
     });
     // form sửa không được gửi invite_message (để không xoá tin nhắn riêng đã lưu)
     expect('invite_message' in formToFields(ok)).toBe(false);
+  });
+});
+
+describe('nhóm "cả hai nhà"', () => {
+  it('thấy và được mời mặc định mọi sự kiện đã xác nhận của cả hai nhà, theo thứ tự thời gian', () => {
+    const all = eventsForGroup('both', 'groom', events).map((e) => e.id);
+    const confirmed = events.filter((e) => e.status === 'confirmed').map((e) => e.id);
+    expect([...all].sort()).toEqual([...confirmed].sort());
+    expect(new Set(events.filter((e) => confirmed.includes(e.id)).map((e) => e.audience)).size).toBeGreaterThan(1);
+    expect(defaultEventIdsForGroup('both', 'groom', [], events)).toEqual(all);
+  });
+  it('nhóm một nhà vẫn chỉ thấy sự kiện của nhà đó', () => {
+    const groom = eventsForGroup('groom', 'groom', events);
+    expect(groom.every((e) => e.audience === 'groom' || e.audience === 'both')).toBe(true);
   });
 });
