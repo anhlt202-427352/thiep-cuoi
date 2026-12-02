@@ -4,6 +4,7 @@ import {
   GROUP_LABEL,
   defaultEventIdsForGroup,
   eventsForGroup,
+  groupForEvents,
   findDuplicates,
   houseForGroup,
   validateGuestForm,
@@ -41,14 +42,20 @@ export function GuestForm({
   const set = <K extends keyof GuestFormValues>(key: K, value: GuestFormValues[K]) => setForm((f) => ({ ...f, [key]: value }));
   const duplicates = useMemo(() => findDuplicates([form.displayName, form.internalName], guests, editing?.id), [form.displayName, form.internalName, guests, editing?.id]);
 
-  // Sự kiện hiển thị để chọn: của nhà đang chọn + những sự kiện khách đang có (để không làm mất khi sửa)
-  const isBoth = form.guestGroup === 'both';
-  const houseEvents = eventsForGroup(form.guestGroup, form.house, wedding.events);
-  const extra = wedding.events.filter((e) => form.eventIds.includes(e.id) && !houseEvents.some((h) => h.id === e.id));
-  const selectable = [...houseEvents, ...extra];
+  // Luôn hiện mọi sự kiện đã xác nhận của cả hai nhà (cộng sự kiện nháp khách đang có, để không làm mất khi sửa)
+  const confirmed = eventsForGroup('both', form.house, wedding.events);
+  const extra = wedding.events.filter((e) => form.eventIds.includes(e.id) && !confirmed.some((h) => h.id === e.id));
+  const selectable = [...confirmed, ...extra];
+  const effectiveGroup = groupForEvents(form.guestGroup, form.eventIds, wedding.events);
+  const HOUSE_TAG = { groom: 'Nhà trai', bride: 'Nhà gái', both: 'Cả hai nhà' } as const;
 
-  function changeHouse(house: House) {
-    setForm((f) => ({ ...f, house, eventIds: defaultEventIdsForGroup(f.guestGroup, house, guests, wedding.events) }));
+  /** Chọn nhanh bộ sự kiện: người dùng vẫn tự tích/bỏ tích từng sự kiện bên dưới. */
+  function preset(kind: House | 'both') {
+    setForm((f) =>
+      kind === 'both'
+        ? { ...f, guestGroup: 'both', eventIds: defaultEventIdsForGroup('both', f.house, guests, wedding.events) }
+        : { ...f, guestGroup: kind, house: kind, eventIds: defaultEventIdsForGroup(kind, kind, guests, wedding.events) },
+    );
   }
   function changeGroup(group: GuestGroup) {
     setForm((f) => {
@@ -74,7 +81,7 @@ export function GuestForm({
     setBusy(true);
     setSubmitError('');
     try {
-      await onSubmit(form);
+      await onSubmit({ ...form, guestGroup: effectiveGroup });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Không lưu được, vui lòng thử lại.');
     } finally {
@@ -123,27 +130,30 @@ export function GuestForm({
         </div>
 
         <fieldset>
-          <legend className="mb-1 text-sm text-ink-soft">{isBoth ? 'Được mời các sự kiện (cả hai nhà)' : 'Được mời đến nhà'}</legend>
-          <div className={isBoth ? 'hidden' : 'flex gap-2'}>
-            {(['groom', 'bride'] as const).map((h) => (
-              <label key={h} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border px-3 text-[0.95rem] ${form.house === h ? 'border-wine bg-wine/10 text-wine' : 'border-champagne/60 bg-white/60'}`}>
-                <input type="radio" name="gf-house" className="sr-only" checked={form.house === h} onChange={() => changeHouse(h)} />
-                {h === 'groom' ? 'Nhà trai' : 'Nhà gái'}
-              </label>
+          <legend className="mb-1 text-sm text-ink-soft">Được mời các sự kiện</legend>
+          <div className="flex gap-2" role="group" aria-label="Chọn nhanh">
+            {([['groom', 'Nhà trai'], ['bride', 'Nhà gái'], ['both', 'Cả hai nhà']] as const).map(([k, label]) => (
+              <button key={k} type="button" onClick={() => preset(k)} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-champagne/60 bg-white/60 px-2 text-[0.9rem] hover:bg-champagne-light/50">
+                {label}
+              </button>
             ))}
           </div>
+          <p className="mt-1 text-xs text-ink-soft">Các nút trên chỉ để chọn nhanh; bạn vẫn tích hoặc bỏ tích từng sự kiện bên dưới.</p>
           <div className="mt-3 space-y-2">
             {selectable.map((e) => (
               <label key={e.id} className="flex min-h-11 items-start gap-3 rounded-xl border border-champagne/40 bg-white/60 px-3 py-2.5 text-sm">
                 <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#6e0e27]" checked={form.eventIds.includes(e.id)} onChange={() => toggleEvent(e.id)} />
                 <span>
                   <span className="font-medium text-ink">{e.title}</span>
-                  <span className="block text-ink-soft">{e.time} · {e.date.split('-').reverse().join('/')}</span>
+                  <span className="block text-ink-soft">{e.time} · {e.date.split('-').reverse().join('/')} · {HOUSE_TAG[e.audience]}</span>
                 </span>
               </label>
             ))}
-            {selectable.length === 0 && <p className="text-sm text-ink-soft">Chưa có sự kiện đã xác nhận cho nhà này.</p>}
+            {selectable.length === 0 && <p className="text-sm text-ink-soft">Chưa có sự kiện nào đã xác nhận.</p>}
           </div>
+          {effectiveGroup !== form.guestGroup && (
+            <p className="mt-2 rounded-xl bg-champagne-light/50 px-3 py-2 text-xs text-ink-soft" role="status">Khách được mời sự kiện của cả hai nhà nên sẽ được xếp vào nhóm "Cả hai nhà" để thấy đủ các sự kiện trên thiệp.</p>
+          )}
           {err('eventIds')}
         </fieldset>
 

@@ -4,6 +4,7 @@ import {
   defaultEventIdsForGroup,
   emptyForm,
   findDuplicates,
+  groupForEvents,
   houseForGroup,
   normalizeText,
   validateGuestForm,
@@ -107,6 +108,10 @@ export function planGuestImport(text: string, events: WeddingEvent[], existing: 
     if (unknown.length > 0) messages.push(`sự kiện không tồn tại: ${unknown.join(', ')}`);
     form.eventIds = eventIds.length > 0 ? [...new Set(eventIds)] : group ? defaultEventIdsForGroup(group, form.house, existing, events) : [];
 
+    const upgraded = groupForEvents(form.guestGroup, form.eventIds, events);
+    const groupNote = group && upgraded !== form.guestGroup ? 'Mời sự kiện của cả hai nhà nên được xếp nhóm "Cả hai nhà".' : '';
+    if (groupNote) form.guestGroup = upgraded;
+
     for (const msg of Object.values(validateGuestForm(form))) if (msg) messages.push(msg);
 
     if (id) {
@@ -127,6 +132,7 @@ export function planGuestImport(text: string, events: WeddingEvent[], existing: 
       }
     }
 
+    if (groupNote) messages.push(groupNote);
     if (id) seenIds.add(id);
     if (form.displayName) seenNames.add(normalizeText(form.displayName));
     result.push({ line: idx + 2, id, form, status, messages });

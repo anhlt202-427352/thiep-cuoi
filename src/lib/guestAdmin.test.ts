@@ -6,6 +6,7 @@ import {
   DEFAULT_TEMPLATE,
   selfPronoun,
   eventsForGroup,
+  groupForEvents,
   defaultEventIdsForGroup,
   buildMessage,
   computeStats,
@@ -277,5 +278,14 @@ describe('nhóm "cả hai nhà"', () => {
   it('nhóm một nhà vẫn chỉ thấy sự kiện của nhà đó', () => {
     const groom = eventsForGroup('groom', 'groom', events);
     expect(groom.every((e) => e.audience === 'groom' || e.audience === 'both')).toBe(true);
+  });
+});
+
+describe('groupForEvents', () => {
+  it('mời sự kiện của cả hai nhà thì tự thành nhóm both, ngược lại giữ nguyên', () => {
+    expect(groupForEvents('groom', ['ceremony', 'bride-party'], events)).toBe('both');
+    expect(groupForEvents('bride', ['ceremony', 'bride-party'], events)).toBe('both');
+    expect(groupForEvents('groom', ['ceremony', 'welcome-guests'], events)).toBe('groom');
+    expect(groupForEvents('bride', ['bride-party'], events)).toBe('bride');
   });
 });

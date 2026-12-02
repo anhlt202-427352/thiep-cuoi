@@ -50,6 +50,12 @@ describe('planGuestImport', () => {
     const p = plan(`display_name,guest_group\nCô Dì Chú,both`);
     expect([...p.rows[0].form.eventIds].sort()).toEqual(['bride-party', 'ceremony', 'welcome-guests']);
   });
+  it('mời sự kiện của cả hai nhà thì tự xếp nhóm both', () => {
+    const p = plan(`display_name,guest_group,invited_event_ids\nBạn Y,groom,ceremony|bride-party`);
+    expect(p.rows[0].status).toBe('ok');
+    expect(p.rows[0].form.guestGroup).toBe('both');
+    expect(p.rows[0].messages.join()).toContain('Cả hai nhà');
+  });
   it('chấp nhận nhóm viết tiếng Việt', () => {
     const p = plan(`display_name,guest_group,invited_event_ids\nA,Nhà trai,ceremony\nB,nhà gái,bride-party\nC,Cả hai nhà,ceremony`);
     expect(p.rows.map((r) => r.form.guestGroup)).toEqual(['groom', 'bride', 'both']);

@@ -431,6 +431,15 @@ export function defaultEventIdsForGroup(group: GuestGroup, house: House, guests:
   return group === 'both' ? eventsForGroup('both', house, events).map((e) => e.id) : defaultEventIds(house, guests, events);
 }
 
+/**
+ * Trang thiệp chỉ cho khách thấy sự kiện đúng nhóm (nhà trai/nhà gái) hoặc "cả hai nhà".
+ * Khách được mời cả sự kiện của nhà trai lẫn nhà gái thì phải thuộc nhóm "cả hai nhà", nếu không một nửa sự kiện sẽ bị ẩn.
+ */
+export function groupForEvents(group: GuestGroup, eventIds: string[], events: WeddingEvent[]): GuestGroup {
+  const audiences = new Set(events.filter((e) => eventIds.includes(e.id)).map((e) => e.audience));
+  return audiences.has('groom') && audiences.has('bride') ? 'both' : group;
+}
+
 /** Dữ liệu gửi cho hàm admin_create_guest / admin_update_guest (khoá theo tên cột trong CSDL). */
 export function formToFields(form: GuestForm): Record<string, string | number> {
   return {
