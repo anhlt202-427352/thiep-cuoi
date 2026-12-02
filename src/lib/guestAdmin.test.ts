@@ -4,6 +4,7 @@ import type { WeddingEvent } from '../types';
 import {
   DEFAULT_FILTERS,
   DEFAULT_TEMPLATE,
+  selfPronoun,
   buildMessage,
   computeStats,
   defaultEventIds,
@@ -155,6 +156,25 @@ describe('mẫu tin nhắn', () => {
   it('mẫu riêng của khách được ưu tiên; guest_name dùng tên nội bộ nếu có', () => {
     const g = make({ inviteMessage: 'Chào {{guest_name}}, xem thiệp: {{invitation_url}}', internalName: 'Minh Nguyễn' });
     expect(buildMessage(g, DEFAULT_TEMPLATE, ctx)).toBe('Chào Minh Nguyễn, xem thiệp: https://thiep.example.vn/invite/tokenABC1234');
+  });
+  it('tự suy ra cách xưng: gọi anh/chị thì xưng em, gọi em thì xưng anh, gọi cô/chú/bác thì xưng cháu', () => {
+    expect(selfPronoun('anh')).toBe('em');
+    expect(selfPronoun('Chị cùng gia đình')).toBe('em');
+    expect(selfPronoun('em')).toBe('anh');
+    expect(selfPronoun('em', 'chị')).toBe('chị');
+    expect(selfPronoun('Bác')).toBe('cháu');
+    expect(selfPronoun('cô chú')).toBe('cháu');
+    expect(selfPronoun('dì')).toBe('cháu');
+    expect(selfPronoun('bạn')).toBe('mình');
+    expect(selfPronoun('lạ hoắc')).toBe('em');
+    expect(selfPronoun(undefined)).toBe('mình');
+  });
+  it('{{Self}} / {{self}} / {self} trong mẫu tin nhắn', () => {
+    const tpl = '{{Self}} gửi {{pronoun}} thiệp nhé. {{self}} mong {pronoun} đến. {Self}!';
+    expect(buildMessage(make({ pronoun: 'chị' }), tpl, ctx)).toBe('Em gửi chị thiệp nhé. em mong chị đến. Em!');
+    expect(buildMessage(make({ pronoun: 'em' }), tpl, ctx)).toBe('Anh gửi em thiệp nhé. anh mong em đến. Anh!');
+    expect(buildMessage(make({ pronoun: 'bác' }), '{{Self}} kính mời {{pronoun}}', ctx)).toBe('Cháu kính mời bác');
+    expect(templateProblems('{{Self}} {{self}} {{invitation_url}}')).toEqual([]);
   });
   it('mẫu riêng trống thì quay về mẫu mặc định', () => {
     expect(buildMessage(make({ inviteMessage: '   ' }), 'Mẫu chung {{invitation_url}}', ctx)).toBe('Mẫu chung https://thiep.example.vn/invite/tokenABC1234');

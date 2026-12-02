@@ -231,10 +231,32 @@ export const TEMPLATE_VARIABLES = [
   { name: 'salutation', hint: 'Lời xưng hô đầu thiệp, ví dụ "Kính mời" (trống thì dùng mặc định)' },
   { name: 'pronoun', hint: 'Cách gọi khách, ví dụ "anh", "chị" (trống thì dùng mặc định)' },
   { name: 'display_suffix', hint: 'Phần đi kèm, ví dụ "cùng gia đình" (trống thì bỏ qua)' },
+  { name: 'self', hint: 'Cách mình xưng, tự suy ra từ cách gọi khách: gọi anh/chị thì "em", gọi em thì "anh", gọi cô/chú/bác thì "cháu"' },
+  { name: 'Self', hint: 'Như self nhưng viết hoa chữ đầu, dùng khi đứng đầu câu: "Em", "Anh", "Cháu"' },
 ] as const;
 
 /** Các biến cũng được viết bằng một cặp ngoặc, giống câu chào ở thiệp: {salutation} {pronoun} {display_suffix}. */
-const SINGLE_BRACE_VARIABLES = ['salutation', 'pronoun', 'display_suffix'];
+const SINGLE_BRACE_VARIABLES = ['salutation', 'pronoun', 'display_suffix', 'self', 'Self'];
+
+/**
+ * Cách xưng của mình với khách, suy ra từ cách gọi khách (chữ đầu của `pronoun`, không phân biệt dấu/hoa thường).
+ * Người gửi mặc định là chú rể nên gọi khách là "em" thì xưng "anh"; đổi bằng `ctx.selfToYounger` nếu cô dâu gửi.
+ * Gọi kiểu khác chưa biết thì xưng "em".
+ */
+const SELF_BY_PRONOUN: Record<string, string> = {
+  anh: 'em', chi: 'em', thay: 'em',
+  bac: 'cháu', chu: 'cháu', co: 'cháu', di: 'cháu', mo: 'cháu', thim: 'cháu', ong: 'cháu', ba: 'cháu', duong: 'cháu',
+  ban: 'mình', cau: 'mình', to: 'mình', minh: 'mình',
+};
+
+export function selfPronoun(pronoun: string | undefined, selfToYounger = 'anh'): string {
+  const first = normalizeText(pronoun ?? '').split(' ')[0] ?? '';
+  if (!first) return SELF_BY_PRONOUN.ban;
+  if (first === 'em') return selfToYounger;
+  return SELF_BY_PRONOUN[first] ?? 'em';
+}
+
+const capitalize = (v: string) => (v ? v[0].toLocaleUpperCase('vi') + v.slice(1) : v);
 
 export const DEFAULT_TEMPLATE = '{salutation} {pronoun} {display_suffix} đến chung vui cùng Trang và Tuấn Anh nhé!\n{{invitation_url}}';
 
@@ -244,25 +266,38 @@ export interface MessageContext {
   /** Lời xưng hô / cách gọi dùng khi khách chưa có (lấy từ wedding.texts.invitation) */
   defaultSalutation?: string;
   defaultPronoun?: string;
+  /** Cách xưng với khách nhỏ tuổi hơn (khách được gọi là "em"); mặc định "anh" (người gửi là chú rể) */
+  selfToYounger?: string;
 }
 
 export function templateValues(guest: AdminGuest, ctx: MessageContext): Record<string, string> {
+  const pronoun = guest.pronoun?.trim() || ctx.defaultPronoun || 'bạn';
+  const self = selfPronoun(pronoun, ctx.selfToYounger);
   return {
     guest_name: guest.internalName?.trim() || guest.displayName,
     guest_display_name: guest.displayName,
     invitation_url: invitationUrl(ctx.baseUrl, guest.token),
     event_date: guestEventDate(guest.eventIds, ctx.events),
     salutation: guest.salutation?.trim() || ctx.defaultSalutation || 'Trân trọng kính mời',
-    pronoun: guest.pronoun?.trim() || ctx.defaultPronoun || 'bạn',
+    pronoun,
     display_suffix: guest.displaySuffix?.trim() ?? '',
+    self,
+    Self: capitalize(self),
   };
+}
+
+/** Tên biến khớp đúng hoa/thường trước ({{Self}} khác {{self}}), không có thì thử chữ thường. */
+function lookup(values: Record<string, string>, name: string): string | undefined {
+  if (name in values) return values[name];
+  const lower = name.toLowerCase();
+  return lower in values ? values[lower] : undefined;
 }
 
 /** Thay {{biến}} (cho phép khoảng trắng trong ngoặc). Biến lạ được giữ nguyên để người dùng nhìn thấy lỗi. */
 export function renderTemplate(template: string, values: Record<string, string>): string {
   return template
-    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (whole, name: string) => (name in values ? values[name] : whole))
-    .replace(/\{\s*([a-z_]+)\s*\}/gi, (whole, name: string) => (SINGLE_BRACE_VARIABLES.includes(name.toLowerCase()) && name.toLowerCase() in values ? values[name.toLowerCase()] : whole))
+    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (whole, name: string) => lookup(values, name) ?? whole)
+    .replace(/\{\s*([a-z_]+)\s*\}/gi, (whole, name: string) => (SINGLE_BRACE_VARIABLES.some((v) => v.toLowerCase() === name.toLowerCase()) ? lookup(values, name) ?? whole : whole))
     .replace(/[ \t]{2,}/g, ' ') // biến rỗng (vd. display_suffix) không để lại khoảng trắng thừa
     .replace(/[ \t]+\n/g, '\n')
     .replace(/ +([,.!?;:])/g, '$1');
