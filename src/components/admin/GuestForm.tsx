@@ -49,17 +49,24 @@ export function GuestForm({
   const effectiveGroup = groupForEvents(form.guestGroup, form.eventIds, wedding.events);
   const HOUSE_TAG = { groom: 'Nhà trai', bride: 'Nhà gái', both: 'Cả hai nhà' } as const;
 
-  /** Chọn nhanh bộ sự kiện: người dùng vẫn tự tích/bỏ tích từng sự kiện bên dưới. */
+  /**
+   * Chọn nhanh bộ sự kiện. Khi THÊM khách mới: thay bằng bộ sự kiện của nhà đó.
+   * Khi SỬA khách: chỉ bổ sung (không bao giờ bỏ sự kiện khách đang được mời) để không làm mất dữ liệu.
+   */
   function preset(kind: House | 'both') {
-    setForm((f) =>
-      kind === 'both'
-        ? { ...f, guestGroup: 'both', eventIds: defaultEventIdsForGroup('both', f.house, guests, wedding.events) }
-        : { ...f, guestGroup: kind, house: kind, eventIds: defaultEventIdsForGroup(kind, kind, guests, wedding.events) },
-    );
+    setForm((f) => {
+      const group: GuestGroup = kind === 'both' ? 'both' : kind;
+      const house = kind === 'both' ? f.house : kind;
+      const ids = defaultEventIdsForGroup(group, house, guests, wedding.events);
+      const eventIds = mode === 'edit' ? [...new Set([...f.eventIds, ...ids])] : ids;
+      return { ...f, guestGroup: mode === 'edit' && f.guestGroup === 'both' ? 'both' : group, house, eventIds };
+    });
   }
   function changeGroup(group: GuestGroup) {
     setForm((f) => {
       const house = houseForGroup(group, f.house);
+      // Khi sửa khách: đổi nhóm không được tự đổi danh sách sự kiện đã mời
+      if (mode === 'edit') return { ...f, guestGroup: group, house };
       const same = group === f.guestGroup || (group !== 'both' && f.guestGroup !== 'both' && house === f.house);
       return { ...f, guestGroup: group, house, eventIds: same ? f.eventIds : defaultEventIdsForGroup(group, house, guests, wedding.events) };
     });
@@ -138,7 +145,7 @@ export function GuestForm({
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-ink-soft">Các nút trên chỉ để chọn nhanh; bạn vẫn tích hoặc bỏ tích từng sự kiện bên dưới.</p>
+          <p className="mt-1 text-xs text-ink-soft">{mode === 'edit' ? 'Các nút trên chỉ thêm sự kiện vào danh sách đang chọn, không bỏ sự kiện nào. Muốn bỏ thì bỏ tích từng sự kiện bên dưới.' : 'Các nút trên chỉ để chọn nhanh; bạn vẫn tích hoặc bỏ tích từng sự kiện bên dưới.'}</p>
           <div className="mt-3 space-y-2">
             {selectable.map((e) => (
               <label key={e.id} className="flex min-h-11 items-start gap-3 rounded-xl border border-champagne/40 bg-white/60 px-3 py-2.5 text-sm">
