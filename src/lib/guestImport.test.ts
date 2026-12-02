@@ -33,6 +33,23 @@ describe('planGuestImport', () => {
     expect(p.rows.map((r) => r.status)).toEqual(['duplicate-name', 'ok', 'duplicate-name']);
     expect([...defaultSelection(p.rows)]).toEqual([3]);
   });
+  it('cột internal_name phân biệt hai khách trùng tên hiển thị; trùng cả tên nội bộ thì mới cảnh báo', () => {
+    const withInternal: AdminGuest[] = [{ ...existing[0], internalName: 'Nguyễn Văn Quang' }];
+    const csv = `display_name,guest_group,invited_event_ids,internal_name\nAnh Quang,groom,ceremony,Lê Quang Huy\nAnh Quang,groom,ceremony,nguyen van quang\nAnh Quang,groom,ceremony,Lê Quang Huy`;
+    const p = planGuestImport(csv, events, withInternal, wedding);
+    expect(p.rows.map((r) => r.status)).toEqual(['ok', 'duplicate-name', 'duplicate-name']);
+    expect(p.rows[1].messages.join()).toContain('Nguyễn Văn Quang');
+  });
+  it('khách cũ có tên nội bộ, dòng mới chỉ có tên hiển thị trùng thì không coi là trùng', () => {
+    const withInternal: AdminGuest[] = [{ ...existing[0], internalName: 'Nguyễn Văn Quang' }];
+    const p = planGuestImport('display_name,guest_group,invited_event_ids\nAnh Quang,groom,ceremony', events, withInternal, wedding);
+    expect(p.rows[0].status).toBe('ok');
+  });
+  it('file mẫu có cột internal_name và đọc lại được', () => {
+    expect(sampleCsv(wedding.events)).toContain('internal_name');
+    const p = planGuestImport(sampleCsv(wedding.events), wedding.events, [], wedding);
+    expect(p.rows[0].form.internalName).toContain('Nguyễn Văn Quang');
+  });
   it('báo lỗi từng dòng: nhóm sai, sự kiện lạ, guest_id lỗi/trùng, số người sai', () => {
     const p = plan(`${HEADER}\nkh-9,A,,xyz,ceremony,,,,,\nkh-8,B,,groom,khong-co,,,,,\nkh 7,C,,groom,ceremony,,,,,\nkh-6,D,,groom,ceremony,99,,,,\nkh-5,E,,groom,ceremony,,,,,\nkh-5,F,,groom,ceremony,,,,,\n,,,groom,ceremony,,,,,`);
     expect(p.rows.map((r) => r.status)).toEqual(['error', 'error', 'error', 'error', 'ok', 'error', 'error']);

@@ -115,7 +115,7 @@ export function ImportPanel({
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-ink-soft">
-            Chỉ <strong>thêm khách mới</strong>, không ghi đè hay xoá khách đang có. Mã khách (guest_id) đã tồn tại sẽ bị bỏ qua; để trống guest_id thì hệ thống tự sinh. Tối đa {MAX_IMPORT_ROWS} dòng mỗi lần.
+            Chỉ <strong>thêm khách mới</strong>, không ghi đè hay xoá khách đang có. Mã khách (guest_id) đã tồn tại sẽ bị bỏ qua; để trống guest_id thì hệ thống tự sinh. Tối đa {MAX_IMPORT_ROWS} dòng mỗi lần. Cột tuỳ chọn <code>internal_name</code> (tên đầy đủ để bạn dễ tìm, không hiện trên thiệp) giúp phân biệt hai khách trùng tên hiển thị.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input ref={input} type="file" accept=".csv,text/csv,text/plain" className="sr-only" aria-label="Chọn file CSV" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -154,6 +154,7 @@ export function ImportPanel({
                             <strong className="break-words">{r.form.displayName || '(chưa có tên)'}</strong>
                             <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_CLASS[r.status]}`}>{STATUS_TEXT[r.status]}</span>
                           </span>
+                          {r.form.internalName && <span className="block text-xs text-ink-soft">Tên nội bộ: {r.form.internalName}</span>}
                           <span className="block text-xs text-ink-soft">Dòng {r.line}{r.id ? ` · ${r.id}` : ''}</span>
                           {r.messages.map((m) => (
                             <span key={m} className="block text-xs text-ink-soft">{m}</span>

@@ -3,7 +3,6 @@ import { GUEST_CSV_HEADERS, parseCsv, toCsv } from './csv';
 import {
   defaultEventIdsForGroup,
   emptyForm,
-  findDuplicates,
   groupForEvents,
   houseForGroup,
   normalizeText,
@@ -60,6 +59,8 @@ export function detectDelimiter(text: string): string {
   if (tab > comma && tab > semi) return '\t';
   return semi > comma ? ';' : ',';
 }
+
+const identityKey = (internalName: string | undefined, displayName: string) => normalizeText(internalName?.trim() || displayName);
 
 export function planGuestImport(text: string, events: WeddingEvent[], existing: AdminGuest[], config: WeddingConfig): ImportPlan {
   const rows = parseCsv(text, detectDelimiter(text));
@@ -124,17 +125,18 @@ export function planGuestImport(text: string, events: WeddingEvent[], existing: 
       status = 'id-exists';
       messages.push('Mã khách này đã có trong hệ thống, bỏ qua để không ghi đè.');
     } else {
-      const key = normalizeText(form.displayName);
-      const dups = findDuplicates([form.displayName], existing);
+      // Một người được nhận diện bằng tên nội bộ (nếu có) hoặc tên hiển thị: hai "Anh Minh" có tên nội bộ khác nhau là hai người khác nhau
+      const key = identityKey(form.internalName, form.displayName);
+      const dups = existing.filter((g) => identityKey(g.internalName, g.displayName) === key);
       if (dups.length > 0 || seenNames.has(key)) {
         status = 'duplicate-name';
-        messages.push(dups.length > 0 ? `Trùng tên với khách đã có: ${dups.map((d) => d.displayName).join(', ')}.` : 'Trùng tên với một dòng khác trong file.');
+        messages.push(dups.length > 0 ? `Trùng tên với khách đã có: ${dups.map((d) => (d.internalName ? `${d.displayName} (${d.internalName})` : d.displayName)).join(', ')}.` : 'Trùng tên với một dòng khác trong file.');
       }
     }
 
     if (groupNote) messages.push(groupNote);
     if (id) seenIds.add(id);
-    if (form.displayName) seenNames.add(normalizeText(form.displayName));
+    if (form.displayName) seenNames.add(identityKey(form.internalName, form.displayName));
     result.push({ line: idx + 2, id, form, status, messages });
   });
   return { rows: result };
@@ -150,8 +152,8 @@ export function sampleCsv(events: WeddingEvent[]): string {
   const confirmed = events.filter((e) => e.status === 'confirmed').map((e) => e.id);
   const ids = (confirmed.length > 0 ? confirmed : events.map((e) => e.id)).slice(0, 2).join('|');
   return toCsv([
-    [...GUEST_CSV_HEADERS],
-    ['', 'Anh Quang', 'Kính mời', 'groom', ids, '', '', '', 'cùng gia đình', 'anh'],
-    ['', 'Chị Mai', '', 'bride', ids, '2', '', '', '', 'chị'],
+    [...GUEST_CSV_HEADERS, 'internal_name'],
+    ['', 'Anh Quang', 'Kính mời', 'groom', ids, '', '', '', 'cùng gia đình', 'anh', 'Nguyễn Văn Quang (bạn cấp 3)'],
+    ['', 'Chị Mai', '', 'bride', ids, '2', '', '', '', 'chị', 'Trần Thị Mai (đồng nghiệp)'],
   ]);
 }
