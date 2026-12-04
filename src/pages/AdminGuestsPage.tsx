@@ -5,11 +5,13 @@ import { GuestForm } from '../components/admin/GuestForm';
 import { GuestList } from '../components/admin/GuestList';
 import { ImportPanel, type ImportOutcome } from '../components/admin/ImportPanel';
 import { TemplatePanel } from '../components/admin/TemplatePanel';
+import { WishesPanel } from '../components/admin/WishesPanel';
 import { ConfirmDialog, Modal, Toast, type ToastState } from '../components/admin/adminUi';
 import { wedding } from '../config/wedding';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { copyText } from '../lib/clipboard';
 import type { ImportRow } from '../lib/guestImport';
+import { countWishes, type AdminWish, type WishStatus } from '../lib/wishAdmin';
 import {
   DEFAULT_FILTERS,
   DEFAULT_TEMPLATE,
@@ -138,6 +140,9 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [view, setView] = useState<'guests' | 'wishes'>('guests');
+  const [wishes, setWishes] = useState<AdminWish[] | null>(null);
+  const [wishError, setWishError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastLoad = useRef(0);
@@ -147,7 +152,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
   }, [dialog]);
 
   const baseUrl = useMemo(() => resolveBaseUrl(wedding, import.meta.env.VITE_SITE_URL as string | undefined, window.location.origin), []);
-  const ctx = useMemo(() => ({ baseUrl, events: wedding.events, defaultSalutation: wedding.texts.invitation.defaultSalutation, defaultPronoun: wedding.texts.invitation.defaultPronoun }), [baseUrl]);
+  const ctx = useMemo(() => ({ baseUrl, events: wedding.events }), [baseUrl]);
 
   const notify = useCallback((kind: ToastState['kind'], text: string) => {
     clearTimeout(toastTimer.current);
@@ -167,6 +172,17 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
     [notify, onSignOut],
   );
 
+  /** Tải lời chúc riêng, để lỗi (vd. chưa chạy migration 0003) không làm hỏng danh sách khách. */
+  const loadWishes = useCallback(async () => {
+    try {
+      setWishes(await api.listWishes());
+      setWishError('');
+    } catch (e) {
+      if (e instanceof AdminError && e.code === 'ERR_SESSION') void onSignOut();
+      else setWishError(e instanceof Error ? e.message : 'Không tải được lời chúc.');
+    }
+  }, [api, onSignOut]);
+
   /** Tải lại danh sách (gọi từ nút bấm / khi quay lại tab). `silent` = không hiện vòng quay và không báo lỗi. */
   const load = useCallback(
     async (silent = false) => {
@@ -177,6 +193,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
         if (template) setDefaultTemplate(template);
         setLoadError('');
         lastLoad.current = Date.now();
+        void loadWishes();
       } catch (e) {
         if (e instanceof AdminError && e.code === 'ERR_SESSION') void onSignOut();
         else if (!silent) setLoadError(e instanceof Error ? e.message : 'Không tải được danh sách.');
@@ -184,7 +201,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
         setRefreshing(false);
       }
     },
-    [api, onSignOut],
+    [api, onSignOut, loadWishes],
   );
 
   // Lần tải đầu tiên khi mở trang
@@ -196,6 +213,14 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
         setGuests(list);
         if (template) setDefaultTemplate(template);
         lastLoad.current = Date.now();
+        api.listWishes().then(
+          (w) => !cancelled && setWishes(w),
+          (e: unknown) => {
+            if (cancelled) return;
+            if (e instanceof AdminError && e.code === 'ERR_SESSION') void onSignOut();
+            else setWishError(e instanceof Error ? e.message : 'Không tải được lời chúc.');
+          },
+        );
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -222,6 +247,7 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
 
   const all = useMemo(() => guests ?? [], [guests]);
   const stats = useMemo(() => computeStats(all), [all]);
+  const pendingWishes = useMemo(() => countWishes(wishes ?? []).pending, [wishes]);
   const visible = useMemo(() => sortGuests(filterGuests(all, filters), sort), [all, filters, sort]);
   const filtering = JSON.stringify(filters) !== JSON.stringify(DEFAULT_FILTERS);
 
@@ -283,6 +309,44 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
     await load(true);
     const created = { ...formAsGuest(form, id, token) };
     setDialog({ kind: 'created', guest: created });
+  }
+
+  async function setWishStatus(w: AdminWish, status: WishStatus) {
+    const apply = (st: WishStatus) => setWishes((list) => list?.map((x) => (x.id === w.id ? { ...x, status: st } : x)) ?? null);
+    apply(status);
+    try {
+      await api.setWishStatus(w.id, status);
+      notify('ok', status === 'approved' ? 'Đã duyệt, lời chúc hiện trên thiệp' : status === 'rejected' ? 'Đã ẩn lời chúc' : 'Đã chuyển lại chờ duyệt');
+    } catch (e) {
+      apply(w.status);
+      handleError(e);
+    }
+  }
+
+  async function deleteWish(w: AdminWish) {
+    try {
+      await api.deleteWish(w.id);
+      setWishes((list) => list?.filter((x) => x.id !== w.id) ?? null);
+      notify('ok', 'Đã xoá lời chúc');
+    } catch (e) {
+      handleError(e);
+      if (e instanceof AdminError && e.code === 'ERR_NOT_FOUND') await loadWishes();
+    }
+  }
+
+  async function approveAllWishes(list: AdminWish[]) {
+    let done = 0;
+    for (const w of list) {
+      try {
+        await api.setWishStatus(w.id, 'approved');
+        setWishes((cur) => cur?.map((x) => (x.id === w.id ? { ...x, status: 'approved' } : x)) ?? null);
+        done++;
+      } catch (e) {
+        handleError(e);
+        break;
+      }
+    }
+    if (done > 0) notify('ok', `Đã duyệt ${done} lời chúc`);
   }
 
   async function importGuests(rows: ImportRow[], onProgress: (done: number) => void): Promise<ImportOutcome> {
@@ -371,6 +435,26 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
             </div>
           </div>
 
+          <div className="mt-3 flex gap-2" role="tablist" aria-label="Chọn mục quản lý">
+            {([['guests', 'Khách mời'], ['wishes', 'Lời chúc']] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => setView(key)}
+                className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-sm ${view === key ? 'border-wine bg-wine/10 text-wine' : 'border-champagne/60 bg-white/60 text-ink-soft'}`}
+              >
+                {label}
+                {key === 'wishes' && pendingWishes > 0 && (
+                  <span className="rounded-full bg-wine px-2 py-0.5 text-xs text-white" aria-label={`${pendingWishes} lời chúc chờ duyệt`} data-testid="wish-badge">{pendingWishes}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {view === 'guests' && (
+            <>
           {guests && (
             <div className="mt-3 grid grid-cols-2 gap-3 text-sm" data-testid="stats">
               <div>
@@ -432,10 +516,16 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
               <option value="unsent-first">Chưa gửi online trước</option>
             </select>
           </div>
+            </>
+          )}
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pt-4 md:px-8">
+        {view === 'wishes' ? (
+          <WishesPanel wishes={wishes} error={wishError} onSetStatus={(w, st) => void setWishStatus(w, st)} onDelete={deleteWish} onApproveAll={approveAllWishes} onRetry={() => void loadWishes()} />
+        ) : (
+          <>
         {isLocalBaseUrl(baseUrl) && (
           <p role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-champagne bg-champagne-light/50 px-4 py-3 text-sm text-ink">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-champagne-dark" aria-hidden="true" />
@@ -471,6 +561,8 @@ function GuestManager({ api, email, onSignOut }: { api: AdminApi; email: string;
             ) : (
               <GuestList guests={visible} ctx={ctx} defaultTemplate={defaultTemplate} expanded={expanded} onToggleExpanded={toggleExpanded} {...actions} />
             )}
+          </>
+        )}
           </>
         )}
       </main>

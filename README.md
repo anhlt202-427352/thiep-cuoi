@@ -308,3 +308,5 @@ Trang riêng cho chủ thiệp: thêm/sửa/xoá khách, copy tin mời kèm lin
 - Link cá nhân (token) không bao giờ đổi khi sửa khách.
 
 **Nhập khách hàng loạt từ CSV:** ở trang `/admin/guests` bấm nút biểu tượng tải lên cạnh ô tìm kiếm → chọn file CSV (cùng cột với file `guests.csv` cũ; Excel tiếng Việt lưu bằng dấu `;` cũng đọc được) → xem trước từng dòng → bỏ chọn dòng không muốn → bấm "Nhập". Chỉ thêm mới: `guest_id` đã có thì bỏ qua, tên trùng thì mặc định không chọn. Để trống `guest_id` / `invited_event_ids` thì hệ thống tự sinh mã và dùng sự kiện mặc định của nhà đó. Có nút "Tải file mẫu".
+
+**Duyệt lời chúc:** ở `/admin/guests` có tab "Lời chúc" (kèm số lời chúc chờ duyệt): duyệt, từ chối/ẩn, chuyển lại chờ duyệt hoặc xoá; có "Duyệt tất cả". Lời chúc chỉ hiện công khai trên thiệp sau khi được duyệt. Cần chạy một lần `supabase/migrations/0003_wish_moderation.sql` trong SQL Editor (cấp quyền bảng cho tài khoản admin; admin chỉ đổi được trạng thái, không sửa được nội dung lời chúc).

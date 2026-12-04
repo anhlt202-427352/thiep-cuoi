@@ -1,6 +1,7 @@
 import { generateToken } from '../lib/token';
 import type { AdminGuest, AdminRsvp } from '../lib/guestAdmin';
 import type { GuestGroup } from '../types';
+import type { AdminWish, WishStatus } from '../lib/wishAdmin';
 
 /**
  * API quản trị (Guest Manager). Không thêm backend riêng, không thêm thư viện:
@@ -138,6 +139,22 @@ export function rowToGuest(row: GuestRow): AdminGuest {
   };
 }
 
+type WishRow = {
+  id: string;
+  name: string;
+  message: string;
+  status: WishStatus;
+  created_at: string;
+  guests?: { display_name: string } | Array<{ display_name: string }> | null;
+};
+
+export function rowToWish(row: WishRow): AdminWish {
+  const guest = Array.isArray(row.guests) ? row.guests[0] : row.guests;
+  return { id: row.id, name: row.name, message: row.message, status: row.status, createdAt: row.created_at, guestName: guest?.display_name || undefined };
+}
+
+const WISH_PERMISSION_HINT = 'Chưa có quyền quản lý lời chúc. Hãy chạy file supabase/migrations/0003_wish_moderation.sql trong SQL Editor.';
+
 export const TEMPLATE_KEY = 'invite_template';
 
 export type GuestFlag = 'invited_in_person' | 'online_sent';
@@ -274,6 +291,42 @@ export function createAdminApi(baseUrl: string, anonKey: string, store: SessionS
         body: JSON.stringify({ invite_message: message && message.trim() ? message : null }),
       });
       if (!Array.isArray(body) || body.length !== 1) throw new AdminError('Không lưu được tin nhắn (khách không tồn tại hoặc không đủ quyền).', 'ERR_NOT_FOUND');
+    },
+
+    /** Mọi lời chúc (mới nhất trước) kèm tên khách nếu gửi từ link cá nhân. Cần migration 0003. */
+    async listWishes(): Promise<AdminWish[]> {
+      try {
+        const { body } = await authed('/rest/v1/guestbook_entries?select=id,name,message,status,created_at,guests(display_name)&order=created_at.desc&limit=500', { method: 'GET' });
+        return ((body as WishRow[] | null) ?? []).map(rowToWish);
+      } catch (e) {
+        if (e instanceof AdminError && (e.code === 'ERR_PERMISSION' || e.code === 'ERR_MIGRATION')) throw new AdminError(WISH_PERMISSION_HINT, 'ERR_WISH_MIGRATION');
+        throw e;
+      }
+    },
+
+    /** Duyệt / từ chối / chuyển lại chờ duyệt. Kiểm tra thật sự có đúng 1 dòng được đổi (RLS chặn thì trả 0 dòng, không báo lỗi). */
+    async setWishStatus(id: string, status: WishStatus): Promise<void> {
+      try {
+        const { body } = await authed(`/rest/v1/guestbook_entries?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ status }),
+        });
+        if (!Array.isArray(body) || body.length !== 1) throw new AdminError('Không cập nhật được lời chúc (đã bị xoá hoặc không đủ quyền). Hãy tải lại.', 'ERR_NOT_FOUND');
+      } catch (e) {
+        if (e instanceof AdminError && e.code === 'ERR_PERMISSION') throw new AdminError(WISH_PERMISSION_HINT, 'ERR_WISH_MIGRATION');
+        throw e;
+      }
+    },
+
+    async deleteWish(id: string): Promise<void> {
+      try {
+        const { body } = await authed(`/rest/v1/guestbook_entries?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+        if (!Array.isArray(body) || body.length !== 1) throw new AdminError('Không xoá được lời chúc (đã bị xoá hoặc không đủ quyền). Hãy tải lại.', 'ERR_NOT_FOUND');
+      } catch (e) {
+        if (e instanceof AdminError && e.code === 'ERR_PERMISSION') throw new AdminError(WISH_PERMISSION_HINT, 'ERR_WISH_MIGRATION');
+        throw e;
+      }
     },
 
     async getDefaultTemplate(): Promise<string | null> {

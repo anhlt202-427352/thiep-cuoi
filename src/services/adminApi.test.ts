@@ -194,3 +194,36 @@ describe('chuyển dòng CSDL thành khách', () => {
     expect(asObject.invitedInPerson).toBe(true);
   });
 });
+
+describe('duyệt lời chúc', () => {
+  const row = { id: 'w1', name: 'Anh A', message: 'Chúc mừng!', status: 'pending', created_at: '2026-12-01T10:00:00Z', guests: { display_name: 'Anh Minh' } };
+
+  it('đọc lời chúc kèm tên khách (object hoặc mảng, hoặc không có)', async () => {
+    const { api, calls } = setup(() => ({ body: [row, { ...row, id: 'w2', guests: [{ display_name: 'Chị B' }] }, { ...row, id: 'w3', guests: null }] }), valid);
+    const list = await api.listWishes();
+    expect(calls[0].url).toContain('/rest/v1/guestbook_entries?select=');
+    expect(calls[0].headers.Authorization).toBe('Bearer AT1');
+    expect(list.map((w) => w.guestName)).toEqual(['Anh Minh', 'Chị B', undefined]);
+    expect(list[0]).toMatchObject({ id: 'w1', status: 'pending', createdAt: '2026-12-01T10:00:00Z' });
+  });
+  it('duyệt: PATCH chỉ gửi cột status và kiểm tra có đúng một dòng được đổi', async () => {
+    const { api, calls } = setup(() => ({ body: [{ id: 'w1' }] }), valid);
+    await api.setWishStatus('w1', 'approved');
+    expect(calls[0].method).toBe('PATCH');
+    expect(calls[0].url).toContain('guestbook_entries?id=eq.w1');
+    expect(calls[0].body).toEqual({ status: 'approved' });
+    const none = setup(() => ({ body: [] }), valid);
+    await expect(none.api.setWishStatus('w1', 'approved')).rejects.toMatchObject({ code: 'ERR_NOT_FOUND' });
+  });
+  it('xoá: DELETE đúng dòng; 0 dòng bị xoá thì báo lỗi', async () => {
+    const { api, calls } = setup(() => ({ body: [{ id: 'w1' }] }), valid);
+    await api.deleteWish('w1');
+    expect(calls[0].method).toBe('DELETE');
+    await expect(setup(() => ({ body: [] }), valid).api.deleteWish('w1')).rejects.toMatchObject({ code: 'ERR_NOT_FOUND' });
+  });
+  it('chưa chạy migration 0003 (thiếu quyền bảng) → hướng dẫn chạy file 0003', async () => {
+    const { api } = setup(() => ({ status: 403, body: { code: '42501', message: 'permission denied for table guestbook_entries' } }), valid);
+    await expect(api.listWishes()).rejects.toMatchObject({ code: 'ERR_WISH_MIGRATION', message: expect.stringContaining('0003_wish_moderation.sql') });
+    await expect(api.setWishStatus('w1', 'approved')).rejects.toMatchObject({ code: 'ERR_WISH_MIGRATION' });
+  });
+});
