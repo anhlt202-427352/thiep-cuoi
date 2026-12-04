@@ -152,6 +152,10 @@ export interface WeddingConfig {
     /** Số giây tối thiểu giữa hai lời chúc từ cùng một trình duyệt */
     cooldownSeconds: number;
     initialVisible: number;
+    /** Băng chuyền chỉ chạy khi có ít nhất ngần này lời chúc */
+    tickerMinCount: number;
+    /** Số lời chúc mới nhất đưa vào băng chuyền */
+    tickerMax: number;
   };
   texts: {
     brandInitials: { first: string; second: string };
@@ -175,7 +179,7 @@ export interface WeddingConfig {
     gallery: { title: string; subtitle: string; close: string; prev: string; next: string; swipeHint: string };
     video: { title: string; subtitle: string; play: string };
     rsvp: { title: string; subtitle: string; needLinkTitle: string; needLinkText: string; attending: string; declined: string; attendeeCount: string; note: string; notePlaceholder: string; submit: string; update: string; saving: string; success: string; successDeclined: string; error: string; alreadyResponded: string; lastUpdated: string; locked: string };
-    guestbook: { title: string; subtitle: string; name: string; message: string; messagePlaceholder: string; submit: string; sending: string; success: string; empty: string; loading: string; loadError: string; showMore: string; pendingNote: string };
+    guestbook: { title: string; subtitle: string; name: string; message: string; messagePlaceholder: string; submit: string; sending: string; success: string; empty: string; loading: string; loadError: string; showMore: string; pendingNote: string; tickerPause: string; tickerResume: string; viewAll: string; viewTicker: string };
     footer: { thanks: string; signature: string };
     share: { share: string; copied: string; text: string };
     calendar: { google: string; ics: string; title: string };

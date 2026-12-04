@@ -251,6 +251,8 @@ export const wedding: WeddingConfig = {
     messageMaxLength: 500,
     cooldownSeconds: 20,
     initialVisible: 6,
+    tickerMinCount: 4, // băng chuyền lời chúc chỉ tự trượt khi có từ ngần này lời chúc trở lên
+    tickerMax: 30, // số lời chúc mới nhất đưa vào băng chuyền (xem đủ bằng nút "Xem tất cả")
   },
 
   // ───────────────────────── Toàn bộ chữ trên giao diện ─────────────────────────
@@ -389,6 +391,10 @@ export const wedding: WeddingConfig = {
       loadError: 'Chưa tải được lời chúc.',
       showMore: 'Xem thêm lời chúc',
       pendingNote: 'Lời chúc sẽ hiển thị sau khi chủ thiệp duyệt.',
+      tickerPause: 'Tạm dừng',
+      tickerResume: 'Tiếp tục',
+      viewAll: 'Xem tất cả lời chúc',
+      viewTicker: 'Quay lại dạng trượt',
     },
     footer: {
       thanks: 'Cảm ơn quý khách đã dành thời gian và tình cảm cho gia đình.',
