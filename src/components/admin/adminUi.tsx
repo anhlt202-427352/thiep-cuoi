@@ -1,5 +1,6 @@
 import { MoreVertical, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 /** Các mảnh giao diện dùng chung của trang quản lý: hộp thoại, menu thao tác, thông báo nhanh. */
 
@@ -95,53 +96,81 @@ export interface MenuItem {
 }
 
 export function ActionMenu({ items, label }: { items: MenuItem[]; label: string }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
+  const open = pos !== null;
+
+  // Menu hiển thị trong <body> (position: fixed) để không bị khung bảng/thẻ có overflow cắt mất khi danh sách ngắn.
+  function toggle() {
+    if (open) return setPos(null);
+    const rect = button.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuHeight = items.length * 44 + 12;
+    const below = window.innerHeight - rect.bottom;
+    const top = below >= menuHeight + 8 || rect.top < menuHeight + 8 ? rect.bottom + 6 : rect.top - menuHeight - 6;
+    setPos({ top: Math.max(8, top), right: Math.max(8, window.innerWidth - rect.right) });
+  }
+
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!button.current?.contains(t) && !menu.current?.contains(t)) setPos(null);
     };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setPos(null);
+    const dismiss = () => setPos(null);
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', esc);
+    window.addEventListener('resize', dismiss);
+    window.addEventListener('scroll', dismiss, true);
     return () => {
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', esc);
+      window.removeEventListener('resize', dismiss);
+      window.removeEventListener('scroll', dismiss, true);
     };
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div className="relative">
       <button
+        ref={button}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         className="flex h-11 w-11 items-center justify-center rounded-full border border-champagne/50 bg-white/70 hover:bg-champagne-light/60"
       >
         <MoreVertical className="h-5 w-5" aria-hidden="true" />
       </button>
-      {open && (
-        <ul role="menu" className="absolute right-0 top-12 z-40 min-w-48 overflow-hidden rounded-2xl border border-champagne/40 bg-white py-1 shadow-xl">
-          {items.map((item) => (
-            <li key={item.label} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  item.onSelect();
-                }}
-                className={`block min-h-11 w-full px-4 py-2.5 text-left text-[0.95rem] hover:bg-champagne-light/50 ${item.danger ? 'text-wine' : 'text-ink'}`}
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {pos &&
+        createPortal(
+          <ul
+            ref={menu}
+            role="menu"
+            style={{ position: 'fixed', top: pos.top, right: pos.right }}
+            className="z-[60] min-w-48 overflow-hidden rounded-2xl border border-champagne/40 bg-white py-1 shadow-xl"
+          >
+            {items.map((item) => (
+              <li key={item.label} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setPos(null);
+                    item.onSelect();
+                  }}
+                  className={`block min-h-11 w-full px-4 py-2.5 text-left text-[0.95rem] hover:bg-champagne-light/50 ${item.danger ? 'text-wine' : 'text-ink'}`}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
     </div>
   );
 }
